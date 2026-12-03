@@ -1,7 +1,40 @@
+# environments
 .venv/
+.venv-dovsg/
 
 # generated / downloaded - keep data out of git
 outputs/
 work/
+fingerprints/
+*.jpg
+*.png
+*.jpeg
+
+# python
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# model weights / big data (DovSG's checkpoints live in the submodule and are ignored there)
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.pkl
+*.bag
+*.db3
+*.mcap
+
+# partial downloads from scripts/setup_caen.ps1 and setup-rgbd.*
+*.part
+*.download
+
+# editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

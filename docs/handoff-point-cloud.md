@@ -1,5 +1,7 @@
 # Handoff: run the MultiSG point cloud on a friend's GPU laptop
 
+> **Dec 3, 2026:** this handoff is done (the cloud was run on real data). Current state and next steps: README "Progress log".
+
 ## Goal of the next session
 
 Run the new odometry-based point cloud builder (`multi_sg.cloud.build`) on **real data**

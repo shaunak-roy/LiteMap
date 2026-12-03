@@ -8,6 +8,27 @@ graph of objects and how they relate (`cup on table`, `book inside cabinet`).
 The object side uses [DovSG](https://github.com/BJHYZJ/DovSG) unmodified, as a git
 submodule. Everything in `src/` is ours.
 
+## Progress log
+
+Newest first. Each entry says what changed and where to pick up.
+
+**Dec 3, 2026: lidar pose correction, TSDF fusion, DovSG export, first measured results**
+- Ran the point cloud on real data (`room_run1`, ViT-L depth). With wheel odometry the walls
+  were doubled: odometry drifted up to 1 m and 42° in heading over the 8.8 min run.
+- New `multi_sg.slam.scan_match`: 2D lidar scan-to-map matching corrects the poses. The path
+  now closes on itself and walls are single lines. `cloud.build` and `data.Run` take the
+  corrected poses with `--poses`.
+- New `multi_sg.cloud.fuse`: DovSG's per-frame outlier filter + Open3D TSDF fusion (removes
+  the "fans" of wrong depth behind objects), and the export of a run in DovSG's input format.
+- New `multi_sg.cloud.evaluate`: scores clouds against the lidar map at lidar height. Results:
+  median error 24.0 cm (odometry) -> 10.0 cm (corrected poses) -> 6.4 cm (+ TSDF); the TSDF
+  cloud covers only 11% of the walls. Write-up: [docs/interim-results-2026-12-03.md](docs/interim-results-2026-12-03.md),
+  poster notes: [docs/poster-notes-2026-12-03.md](docs/poster-notes-2026-12-03.md).
+- **Pick up here:** (1) copy the DovSG export to CAEN and run the four scene-graph steps
+  ([Scene graph on CAEN](#scene-graph-on-caen)); (2) improve depth: drop depth points behind
+  lidar walls, allow walls beyond 3 m in the TSDF, try UniDepth / Metric3D v2, and score each
+  with `evaluate`.
+
 ## Status at a glance
 
 | Stage | Status | Where |
@@ -19,9 +40,12 @@ submodule. Everything in `src/` is ours.
 | Metric depth for every photo (Depth Anything V2) | done | `multi_sg/depth/run_frames.py`, `scripts/setup-rgbd.sh` |
 | Depth corrected per frame with lidar + floor | done | `multi_sg/depth/calibrate.py` |
 | Tools to inspect depth and lidar | done | `multi_sg/tools/` |
-| 3D point cloud of a run (calibrated depth + odometry poses) | done, not yet run on real data | `multi_sg/cloud/`, `scripts/greatlakes-cloud.sbatch` |
+| 3D point cloud of a run (calibrated depth + odometry poses) | done, run on room_run1 | `multi_sg/cloud/build.py`, `scripts/greatlakes-cloud.sbatch` |
+| Pose correction with 2D lidar scan matching | done (Dec 3) | `multi_sg/slam/scan_match.py` |
+| TSDF fusion (Open3D) + DovSG outlier filter | done (Dec 3), sparse: 11% wall coverage | `multi_sg/cloud/fuse.py` |
+| Cloud accuracy vs the lidar map | done (Dec 3) | `multi_sg/cloud/evaluate.py` |
 | Object detection, masks and CLIP features (single image / live) | done | `multi_sg/perception/` |
-| Export runs in DovSG's input format | **to do** | see [Roadmap](#roadmap-to-a-scene-graph) |
+| Export runs in DovSG's input format | done (Dec 3), not yet run through DovSG | `multi_sg/cloud/fuse.py --dovsg` |
 | Objects fused across frames into 3D instances | **to do** | |
 | Scene graph (objects + `on` / `inside` / `belongs`) | **to do** | |
 | Updating the graph when the room changes | **to do** | |
@@ -54,7 +78,11 @@ MultiSG/
 │   │   └── video.py                older path: depth for every frame of a video file
 │   ├── cloud/                      one 3D point cloud per run
 │   │   ├── backproject.py          depth -> camera-frame points, edge filter, keyframes
-│   │   └── build.py                fuses keyframes with odometry poses -> cloud.ply, topdown.png
+│   │   ├── build.py                fuses keyframes into voxels -> cloud.ply, topdown.png (--poses)
+│   │   ├── fuse.py                 Open3D TSDF fusion + DovSG outlier filter; DovSG export
+│   │   └── evaluate.py             scores clouds against the lidar map; result figures
+│   ├── slam/                       pose correction
+│   │   └── scan_match.py           2D lidar scan-to-map matching -> corrected poses.csv
 │   ├── tools/                      interactive viewers and checks
 │   │   ├── check_frame.py          photo + lidar dots, raw depth, calibrated depth
 │   │   ├── view_depth.py           hover to read depth / 3D point; ground-truth entry mode
@@ -64,7 +92,10 @@ MultiSG/
 │       ├── live_fingerprint.py     the same on the live MBot stream
 │       └── view_fingerprints.py    shows every detected segment in a saved result
 ├── tests/synth_cloud_test.py       synthetic room check for multi_sg.cloud (no GPU needed)
-├── docs/handoff-point-cloud.md     notes for running the point cloud on another machine
+├── docs/
+│   ├── handoff-point-cloud.md      notes for running the point cloud on another machine (Dec 2)
+│   ├── interim-results-2026-12-03.md   one-page results report (Dec 3)
+│   └── poster-notes-2026-12-03.md      what to present on the poster (Dec 3)
 ├── third_party/DovSG/              git submodule, pinned, not modified
 ├── pyproject.toml, uv.lock         depth pipeline dependencies
 └── .python-version                 3.12
@@ -232,8 +263,9 @@ Each script lists its keyboard controls with `--help`.
 ## Point cloud (multi_sg.cloud)
 
 `multi_sg.cloud.build` turns a run with calibrated depth into one coloured 3D point cloud in
-the odometry world frame (z up, floor at z = 0). It uses **wheel-odometry poses only, with no
-SLAM**.
+the odometry world frame (z up, floor at z = 0). By default it uses wheel-odometry poses;
+`--poses` gives it lidar-corrected ones (see [Pose correction](#pose-correction-multi_sgslamscan_match)).
+For the cleanest cloud use `multi_sg.cloud.fuse` (TSDF) instead.
 
 ```bash
 python3 -m multi_sg.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl
@@ -268,6 +300,69 @@ the cloud is used downstream.
 Tested on a synthetic room with exact depth, where every point lands within 0.3 mm of the
 true surface. With edge-blurred depth, the edge filter cuts voxels more than 5 cm off a
 surface from 4.8% to 1.5%.
+
+### Pose correction (multi_sg.slam.scan_match)
+
+Wheel odometry drifts, mostly in heading. `scan_match` corrects every frame's pose with the
+2D lidar. Written for this project; no ROB 550 code.
+
+```bash
+python3 -m multi_sg.slam.scan_match --run work/data/room_run1/room_run1 --out outputs/room_run1_slam
+```
+
+For each scan in order: predict the pose from the previous corrected pose plus the odometry
+step; align the scan to a 2 cm distance field of all scans accepted so far (Gauss-Newton on
+x, y, yaw; Huber weights; points more than 30 cm from any wall ignored; a weak prior towards
+the prediction); add the scan to the map if the match is good and the robot has moved 5 cm
+or turned 5°. Scans taken while turning are matched but never added. Matching against the
+whole map, not only the previous scan, pulls the pose back onto known walls when the robot
+returns somewhere, which bounds drift in a room-sized run. There is no pose graph or explicit
+loop closure.
+
+Writes `poses.csv` (i, t, x, y, yaw + odometry + match quality), `compare.png` (all scans with
+odometry vs corrected poses) and `summary.json`. On room_run1: 23 s, 2 cm wall cells 111,946
+-> 44,855, final correction 0.6 m and 42°.
+
+Use the poses with `python3 -m multi_sg.cloud.build ... --poses outputs/room_run1_slam/poses.csv`
+(writes to `cloud_slam/`).
+
+### TSDF fusion and DovSG export (multi_sg.cloud.fuse)
+
+```bash
+python3 -m multi_sg.cloud.fuse --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl --poses outputs/room_run1_slam/poses.csv --dovsg outputs/room_run1_dovsg
+```
+
+Same keyframes and edge filter as `build`. Each frame then goes through DovSG's statistical
+outlier filter (`get_inlier_mask`: 30 neighbours, 1.5 std), and all frames are fused in an
+Open3D TSDF volume (2 cm voxels, truncation 4 voxels). A surface is kept only where its
+accumulated weight is at least 3 (`--min-weight`), meaning about 3 frames agree. Runs on the
+CPU by default (`--device`): Open3D's CUDA kernels JIT-compile for minutes on RTX 50xx GPUs.
+Writes `outputs/<run>_<encoder>/cloud_tsdf/` (`cloud.ply`, `mesh.ply`, `topdown.png`,
+`summary.json`). 73 s on room_run1.
+
+`--dovsg DIR` also writes the keyframes in DovSG's `ViewDataset` format: `rgb/`, `point/`
+(camera frame, m), `mask/`, `poses/` (4x4 camera-to-world), `metadata.json`, plus
+`frame_map.csv` (DovSG index -> run frame). Our world frame is already DovSG's (z up, floor
+at z = 0), so DovSG's DROID-SLAM, `transform_pose_with_floor` and ACE steps are skipped.
+
+### Evaluating a cloud (multi_sg.cloud.evaluate)
+
+There is no 3D ground truth, so the reference is the 2D lidar map drawn with the corrected
+poses. Each cloud is cut at lidar height (18 ± 5 cm) and each point is scored by its distance
+to the nearest lidar wall.
+
+```bash
+python3 -m multi_sg.cloud.evaluate --run work/data/room_run1/room_run1 --poses outputs/room_run1_slam/poses.csv --cloud odometry=outputs/room_run1_vitl/cloud/cloud.ply --cloud lidar-refined=outputs/room_run1_vitl/cloud_slam/cloud.ply --cloud lidar-refined+TSDF=outputs/room_run1_vitl/cloud_tsdf/cloud.ply --out outputs/room_run1_vitl/eval
+```
+
+| room_run1 cloud | median error | within 5 cm | within 15 cm | walls covered |
+|---|---|---|---|---|
+| wheel-odometry poses | 24.0 cm | 16% | 35% | 16% |
+| lidar-corrected poses | 10.0 cm | 34% | 63% | 25% |
+| lidar-corrected + TSDF | 6.4 cm | 47% | 73% | 11% |
+
+Caveats: only the slice at lidar height is checked; depth was calibrated on lidar points,
+so depth and reference are not fully independent.
 
 ### On Great Lakes
 
@@ -428,14 +523,42 @@ lists each DovSG stage, with the matching function in
 
 | # | Stage | DovSG code | What we have | What's left |
 |---|---|---|---|---|
-| 1 | RGB-D + camera pose per frame | `ViewDataset` (`memory/view_dataset.py`) | photos, calibrated depth, odom-based `T_world_cam` (`data.py`) | **Export script** (below) |
+| 1 | RGB-D + camera pose per frame | `ViewDataset` (`memory/view_dataset.py`) | export done: `multi_sg.cloud.fuse --dovsg` (lidar-corrected poses) | Run it through DovSG on CAEN (below) |
 | 2 | 2D perception on every frame | `get_semantic_memory` | `fingerprint_image.py` runs the same code on one image | Run on all exported frames. Check speed: about 2 s/frame, so subsample. |
 | 3 | Fuse detections into 3D objects | `get_instances` (`memory/instances/`) | nothing yet | Run it and tune voxel size and merge thresholds for our depth noise |
 | 4 | Build the scene graph | `get_instance_scene_graph` (`memory/scene_graph/`) | nothing yet | Run it. The root node is `floor`, and edges are `on` / `inside` / `belongs`. |
 | 5 | Update when the room changes | `update_scene`, `find_need_to_delete_indexes` | nothing yet | Needs relocalization in an existing map (DovSG uses ACE + LightGlue) |
 | 6 | Language task planning, navigation, manipulation | `task_planning/`, `navigation/`, `manipulation/` | not planned yet | Decide what we need. Navigation may fit the MBot, but manipulation does not. |
 
-### 1. Export a run in DovSG's format (the main missing piece)
+### Scene graph on CAEN
+
+The export exists (Dec 3) but has not been run through DovSG yet. On the CAEN machine
+(DovSG environment from `roy_files`):
+
+1. Copy `outputs/room_run1_dovsg/` (1.6 GB) to `third_party/DovSG/data_example/room_run1/`.
+   DovSG reads scenes from `data_example/<tags>/`.
+2. From `third_party/DovSG`, run the four memory steps only. `demo.py` also opens a viewer and
+   calls a language model for task planning, so use:
+
+   ```python
+   from dovsg.controller import Controller
+   c = Controller(step=0, tags="room_run1", interval=1, resolution=0.01,
+                  occ_avoid_radius=0.2, save_memory=True, debug=False)
+   c.get_view_dataset()          # our frames, poses, masks
+   c.get_semantic_memory()       # RAM + Grounding DINO + SAM 2 + CLIP per frame
+   c.get_instances()             # merge detections across frames
+   c.get_instance_scene_graph()  # relations -> scene graph
+   ```
+
+3. Likely first-run fixes: `Controller()` opens a ZMQ socket for a real robot (comment it out
+   if it blocks); pass `visualize_results=False` / `is_visualize=False` without a display;
+   DovSG keeps points 0.1–1.6 m high (`min_height`), so lower it for very low objects.
+
+### 1. Export a run in DovSG's format (done Dec 3: `multi_sg.cloud.fuse --dovsg`)
+
+The notes below were the plan; the conventions were checked against DovSG's code and the
+export follows them (camera-frame `point/` in metres, camera-to-world `poses/`, z-up world,
+no undistortion).
 
 `ViewDataset` reads one folder per run:
 
@@ -461,11 +584,14 @@ DovSG's own recorder (`dovsg/scripts/realsense_recorder.py` and `pose_estimation
 
 ### 2. Accuracy we still need
 
-- **Pose:** odometry drifts. That's fine for one short run, but the graph will smear
-  objects over a long one. The point cloud (`multi_sg.cloud`) uses odometry only, for now.
-  **If its `topdown.png` shows doubled or smeared walls, add SLAM / pose refinement next**:
-  2D lidar scan matching first (ICP or slam_toolbox, not ROB 550 assignment code), and
-  DROID-SLAM or ORB-SLAM3 only if that isn't enough.
+- **Pose:** done for room_run1 (Dec 3): `multi_sg.slam.scan_match` removed the odometry
+  drift. Camera-based SLAM (DROID-SLAM, ORB-SLAM3) is not needed: DovSG runs DROID-SLAM in
+  RGB-D mode with real sensor depth, which we don't have. If a longer run drifts, the next
+  step is a lidar pose graph with loop closure (e.g. slam_toolbox offline).
+- **Depth quality is now the main limit:** wrong depth at object edges ("fans" behind
+  objects) and beyond 1.5 m. Ideas, each scored with `multi_sg.cloud.evaluate`: drop depth
+  points behind walls the lidar saw; allow walls beyond 3 m in the TSDF; try depth models
+  that take intrinsics (UniDepth, Metric3D v2); score more heights than the lidar slice.
 - **Depth beyond about 1.5 m** is around 11% off. Objects far from the robot will be fused
   less reliably, so consider capping range in the export.
 - **Mounting:** camera `pitch_deg` (-1°) is marked provisional in

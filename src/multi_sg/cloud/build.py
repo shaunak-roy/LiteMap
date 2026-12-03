@@ -8,11 +8,11 @@ For each keyframe:
 then all points are averaged into voxels (--voxel), and a voxel is kept only if at least
 --min-frames different keyframes saw it (monocular depth noise rarely repeats across views).
 
-No SLAM: poses are wheel odometry as recorded. Check topdown.png: if the coloured cloud and the
-red lidar points show doubled or smeared walls, odometry has drifted and the poses need
-refining (lidar scan matching) before this cloud is used downstream.
+Poses are wheel odometry as recorded, unless --poses gives refined ones (multi_sg.slam.scan_match
+poses.csv). Check topdown.png: if the red lidar points show doubled or smeared walls, the poses
+have drifted and need refining before this cloud is used downstream.
 
-Writes to --out (default <depth root>/cloud/):
+Writes to --out (default <depth root>/cloud/, or <depth root>/cloud_slam/ with --poses):
     cloud.ply       x y z (m, world frame), red green blue, frames (keyframes that saw it)
     topdown.png     left: cloud from above in colour; right: cloud obstacles (grey) vs lidar
                     (red) with the odometry path (blue) - the drift check
@@ -20,6 +20,8 @@ Writes to --out (default <depth root>/cloud/):
     summary.json    parameters and counts
 
   python3 -m multi_sg.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl
+  python3 -m multi_sg.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl \
+      --poses outputs/room_run1_slam/poses.csv
 """
 from __future__ import annotations
 
@@ -140,7 +142,7 @@ def topdown(path, xyz, rgb, lidar_xy, path_xy, voxel, px_per_m=100, obstacle_z=(
     cv2.circle(right, tuple(int(x) for x in pts[0]), 4, (0, 160, 0), -1)  # start
 
     for img, text in ((left, "cloud from above (colour)"),
-                      (right, "grey: cloud obstacles  red: lidar  blue: odom path")):
+                      (right, "grey: cloud obstacles  red: lidar  blue: robot path")):
         for col, th in (((255, 255, 255), 3), ((0, 0, 0), 1)):
             cv2.putText(img, text, (6, 16), cv2.FONT_HERSHEY_SIMPLEX, 0.45, col, th, cv2.LINE_AA)
     bar = int(round(s))                                   # 1 m scale bar
@@ -177,7 +179,10 @@ def main():
     ap.add_argument("--depth", required=True,
                     help="outputs/<run>_<encoder> (uses calibrated/depth_mm inside)")
     ap.add_argument("--mount", default=str(DEFAULT_MOUNT))
-    ap.add_argument("--out", default=None, help="default: <depth root>/cloud")
+    ap.add_argument("--poses", default=None,
+                    help="refined poses CSV (i, x, y, yaw), e.g. outputs/<run>_slam/poses.csv; "
+                         "default: wheel odometry from frames.csv")
+    ap.add_argument("--out", default=None, help="default: <depth root>/cloud (cloud_slam with --poses)")
     ap.add_argument("--voxel", type=float, default=0.02, help="voxel size, m")
     ap.add_argument("--zmin", type=float, default=0.10, help="nearest depth kept, m")
     ap.add_argument("--zmax", type=float, default=3.0,
@@ -194,9 +199,9 @@ def main():
     ap.add_argument("--max-frames", type=int, default=0, help="stop after N keyframes (testing)")
     a = ap.parse_args()
 
-    run = Run(a.run, a.mount)
+    run = Run(a.run, a.mount, poses=a.poses)
     depth_dir = find_depth_dir(a.depth)
-    out = Path(a.out) if a.out else depth_dir.parent.parent / "cloud"
+    out = Path(a.out) if a.out else depth_dir.parent.parent / ("cloud_slam" if a.poses else "cloud")
     out.mkdir(parents=True, exist_ok=True)
     calib = load_calib_params(depth_dir)
 
@@ -258,7 +263,7 @@ def main():
         floor_z = float(np.median(low[np.abs(low - peak) < 0.02]))
     kept_px = sum(r["points"] for r in rows)
     summ = dict(
-        run=str(run.root), depth=str(depth_dir), poses="wheel odometry (no SLAM)",
+        run=str(run.root), depth=str(depth_dir), poses=str(run.poses_file) if run.poses_file else "wheel odometry (no SLAM)",
         params=dict(voxel=a.voxel, zmin=a.zmin, zmax=a.zmax, edge=a.edge,
                     max_inv_grad=max_inv_grad, min_dist=a.min_dist, min_yaw_deg=a.min_yaw,
                     min_frames=a.min_frames, keep_turning=a.keep_turning),

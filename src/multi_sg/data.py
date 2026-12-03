@@ -130,7 +130,9 @@ class Frame:
 
 
 class Run:
-    def __init__(self, root=DEFAULT_RUN, mount=DEFAULT_MOUNT, rmin=0.05, rmax=12.0):
+    def __init__(self, root=DEFAULT_RUN, mount=DEFAULT_MOUNT, rmin=0.05, rmax=12.0, poses=None):
+        """poses: optional CSV with columns i, x, y, yaw (e.g. slam/scan_match.py's poses.csv)
+        that replaces the odometry pose of every frame it lists."""
         self.root = Path(root).expanduser()
         self.mount = mount if isinstance(mount, Mount) else Mount.load(mount)
         self.rmin, self.rmax = rmin, rmax
@@ -141,6 +143,18 @@ class Run:
         self.t = np.array([float(r["t"]) for r in rows])
         self.xyyaw = np.array([[float(r["x"]), float(r["y"]), float(r["yaw"])] for r in rows])
         self._pos = {i: k for k, i in enumerate(self.idx)}
+        self.poses_file = None
+        if poses is not None:
+            self.poses_file = Path(poses).expanduser()
+            with open(self.poses_file) as fh:
+                prow = list(csv.DictReader(fh))
+            for r in prow:
+                k = self._pos.get(int(r["i"]))
+                if k is not None:
+                    self.xyyaw[k] = [float(r["x"]), float(r["y"]), float(r["yaw"])]
+            missing = len(self.idx) - len({int(r["i"]) for r in prow} & set(self._pos))
+            if missing:
+                print(f"warning: {missing} frames not in {self.poses_file}; they keep odometry poses")
         # yaw rate from neighbouring samples (central difference, unwrapped)
         yaw_u = np.unwrap(self.xyyaw[:, 2])
         self.yaw_rate = np.gradient(yaw_u, self.t) if len(self.t) > 1 else np.zeros(1)

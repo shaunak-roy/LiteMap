@@ -1,11 +1,12 @@
 """Compute the camera matrix K and distortion from saved checkerboard images.
 
 Capture images first with capture_images.py, then:
-    python3 src/camera_utils/calibrate_camera.py --cols 9 --rows 6 --square 25
+    python3 -m multi_sg.camera.calibrate_intrinsics --cols 3 --rows 5 --square 40
 
 --cols/--rows are the number of INNER corners (a 10x7-square board is 9x6).
---images defaults to src/camera_utils/calib_images.
-Results are written to --out as YAML (OpenCV FileStorage) plus a .npz copy.
+--images defaults to work/calib_images.
+Results are written to --out (default config/camera_calibration.yaml) plus a .npz copy.
+If you recalibrate, copy fx, fy, cx, cy into the intrinsics section of config/mbot_mount.yaml.
 """
 
 import argparse
@@ -14,6 +15,8 @@ import os
 
 import cv2
 import numpy as np
+
+from multi_sg.paths import CALIB_IMAGES, CAMERA_CALIB_YAML
 
 CRITERIA = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 1e-3)
 
@@ -72,17 +75,16 @@ def load_calibration(path):
 
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--images", default=os.path.join(here, "calib_images"),
+    ap.add_argument("--images", default=str(CALIB_IMAGES),
                     help="folder of checkerboard images")
     ap.add_argument("--cols", type=int, default=9, help="inner corners per row")
     ap.add_argument("--rows", type=int, default=6, help="inner corners per column")
     ap.add_argument("--square", type=float, default=25.0,
                     help="square side length (units of your choice, e.g. mm)")
     ap.add_argument("--min-views", type=int, default=10)
-    ap.add_argument("--out", default=os.path.join(here, "calibration.yaml"))
+    ap.add_argument("--out", default=str(CAMERA_CALIB_YAML))
     args = ap.parse_args()
 
     pattern = (args.cols, args.rows)

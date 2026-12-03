@@ -15,10 +15,10 @@
   The script also copies itself to the cache dir, so after a wipe you can run it from N:.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\setup_caen.ps1
+  powershell -ExecutionPolicy Bypass -File scripts\setup-dovsg-caen.ps1
 .EXAMPLE
   # after a profile wipe (repo gone): run the backup copy, it clones the repo for you
-  powershell -ExecutionPolicy Bypass -File N:\multisg-cache\setup_caen.ps1
+  powershell -ExecutionPolicy Bypass -File N:\multisg-cache\setup-dovsg-caen.ps1
 #>
 param(
     # where the repo lives (cloned here if missing). Local disk: the venv is slow on a network drive.
@@ -119,10 +119,8 @@ $tp = "$RepoDir\third_party\DovSG\third_party"
 Step "project env (.venv via uv sync)"
 # On CAEN PCs uv intermittently fails with "Access is denied" removing a wheel's *.data folder
 # (security software holding it briefly); a retry picks up where it stopped.
-# --no-install-project: pyproject.toml names a src/multi_sg package that doesn't exist (the code is
-# plain scripts), so building the project itself fails on a fresh clone. Install the dependencies only.
 foreach ($try in 1..3) {
-    & $uv sync --no-install-project
+    & $uv sync
     if ($LASTEXITCODE -eq 0) { break }
     if ($try -eq 3) { throw "uv sync failed 3 times" }
     Info "uv sync failed, retrying ($try/3)"
@@ -149,7 +147,7 @@ if ($envOk) {
     # pip, not uv pip: uv fails to install intel-openmp (torch dep) on Windows with "Access is denied"
     Run $py -m pip install torch==2.3.1 torchvision==0.18.1 --index-url https://download.pytorch.org/whl/cu121
     # no CUDA toolkit/compiler without admin: SAM2's optional CUDA op is skipped, and GroundingDINO
-    # builds without its op (src/fingerprint/fingerprint_image.py switches it to the PyTorch version)
+    # builds without its op (src/multi_sg/perception/fingerprint_image.py switches it to the PyTorch version)
     $env:SAM2_BUILD_CUDA = "0"
     Run $py -m pip install --no-build-isolation -e "$tp\segment-anything-2"
     Run $py -m pip install --no-build-isolation -e "$tp\GroundingDINO"
@@ -210,8 +208,8 @@ Copy-Item -Force "$tp\GroundingDINO\groundingdino\config\GroundingDINO_SwinT_OGC
 
 if ($CacheDir) {
     try {
-        Copy-Item -Force $PSCommandPath (Join-Path $CacheDir "setup_caen.ps1")
-        Info "backup of this script: $CacheDir\setup_caen.ps1"
+        Copy-Item -Force $PSCommandPath (Join-Path $CacheDir "setup-dovsg-caen.ps1")
+        Info "backup of this script: $CacheDir\setup-dovsg-caen.ps1"
     } catch { Write-Warning "could not copy this script to $CacheDir" }
 }
 
@@ -223,6 +221,6 @@ if ($gpu -ne "True") { Write-Warning "torch does not see a GPU; use --device cpu
 
 Write-Host "`nDone. Try:" -ForegroundColor Green
 Write-Host "  cd $RepoDir"
-Write-Host "  .venv-dovsg\Scripts\python.exe src\fingerprint\fingerprint_image.py src\fingerprint\test_img.jpg"
-Write-Host "  .venv-dovsg\Scripts\python.exe src\fingerprint\live_fingerprint.py --url tcp://<pi-ip>:8888"
+Write-Host "  .venv-dovsg\Scripts\python.exe src\multi_sg\perception\fingerprint_image.py path\to\image.jpg"
+Write-Host "  .venv-dovsg\Scripts\python.exe src\multi_sg\perception\live_fingerprint.py --url tcp://<pi-ip>:8888"
 Write-Host "Open a new terminal for git/uv to be on PATH there (this session already has them)."

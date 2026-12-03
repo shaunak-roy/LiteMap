@@ -1,7 +1,7 @@
 [project]
 name = "multi-sg"
 version = "0.1.0"
-description = "Add your description here"
+description = "3D scene graphs from MBot camera + lidar runs"
 readme = "README.md"
 authors = [
     { email = "me.shaunak.roy@gmail.com" }

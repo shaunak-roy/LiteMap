@@ -18,10 +18,10 @@ import numpy as np
 import torch
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from view_fingerprints import segment_sheet  # noqa: E402
-
-DOVSG_ROOT = Path(__file__).resolve().parents[2] / "third_party" / "DovSG"
+# Runs in .venv-dovsg, where multi_sg is not installed: make src/ importable.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from multi_sg.paths import DOVSG_ROOT  # noqa: E402
+from multi_sg.perception.view_fingerprints import segment_sheet  # noqa: E402
 
 
 def use_pytorch_deform_attn_if_no_cuda_op():

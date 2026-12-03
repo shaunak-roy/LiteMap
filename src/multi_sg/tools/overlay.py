@@ -11,9 +11,9 @@ Each output image has two panels:
          flip is wrong.
 
 Usage:
-  uv run python -m multi_sg.overlay                         # 5 frames spread over the run
-  uv run python -m multi_sg.overlay --frames 0 400 900
-  uv run python -m multi_sg.overlay --n 12 --out outputs/overlays_try2
+  uv run python -m multi_sg.tools.overlay                         # 5 frames spread over the run
+  uv run python -m multi_sg.tools.overlay --frames 0 400 900
+  uv run python -m multi_sg.tools.overlay --n 12 --out outputs/overlays_try2
 """
 import argparse
 from pathlib import Path

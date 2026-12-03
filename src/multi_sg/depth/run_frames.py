@@ -3,10 +3,10 @@
 Writes <out>/depth_mm/NNNNNN.png (16-bit millimetres, same file stem as the photo, 0 = invalid)
 plus run.json. Resumable: frames whose output already exists are skipped.
 
-  uv run python -m multi_sg.run_frames                       # all frames, ViT-S
-  uv run python -m multi_sg.run_frames --every 5             # every 5th frame
+  python3 -m multi_sg.depth.run_frames                       # all frames, ViT-S
+  python3 -m multi_sg.depth.run_frames --every 5             # every 5th frame
 
-View:  uv run python src/multi_sg/view_depth.py --rgb-dir ~/rob535/data/room_run1/frames \
+View:  python3 -m multi_sg.tools.view_depth --rgb-dir ~/rob535/data/room_run1/frames \
            --depth-dir outputs/room_run1_vits/depth_mm
 """
 import argparse
@@ -16,9 +16,8 @@ from pathlib import Path
 
 import cv2
 
-from multi_sg.rgbd import depth_millimeters
-
-REPO = Path(__file__).resolve().parents[2]
+from multi_sg.depth.video import depth_millimeters
+from multi_sg.paths import CHECKPOINTS, DEPTH_ANYTHING_REPO, OUTPUTS
 
 
 class RelativePredictor:
@@ -29,7 +28,7 @@ class RelativePredictor:
     def __init__(self, repo, checkpoint, encoder="vitl", device="auto", input_size=518):
         import sys
         import torch
-        from multi_sg.metric_depth import CONFIGS
+        from multi_sg.depth.metric_depth import CONFIGS
         sys.path.insert(0, str(Path(repo).resolve()))
         from depth_anything_v2.dpt import DepthAnythingV2
         if device == "auto":
@@ -55,22 +54,22 @@ def main():
     ap.add_argument("--out", type=Path, default=None, help="default outputs/room_run1_<encoder>")
     ap.add_argument("--encoder", choices=["vits", "vitb", "vitl"], default="vits")
     ap.add_argument("--checkpoint", type=Path, default=None)
-    ap.add_argument("--model-repo", type=Path, default=REPO / "work" / "Depth-Anything-V2")
+    ap.add_argument("--model-repo", type=Path, default=DEPTH_ANYTHING_REPO)
     ap.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto")
     ap.add_argument("--input-size", type=int, default=518)
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("--relative", action="store_true", help="relative model (not metric)")
     a = ap.parse_args()
 
-    ck = REPO / "work" / "checkpoints"
+    ck = CHECKPOINTS
     if a.relative:
         ckpt = a.checkpoint or ck / f"depth_anything_v2_{a.encoder}.pth"
-        out = a.out or REPO / "outputs" / f"{a.frames.parent.name}_rel_{a.encoder}"
+        out = a.out or OUTPUTS / f"{a.frames.parent.name}_rel_{a.encoder}"
         pred = RelativePredictor(a.model_repo, ckpt, a.encoder, a.device, a.input_size)
     else:
         ckpt = a.checkpoint or ck / f"depth_anything_v2_metric_hypersim_{a.encoder}.pth"
-        out = a.out or REPO / "outputs" / f"{a.frames.parent.name}_{a.encoder}"
-        from multi_sg.metric_depth import MetricDepthPredictor
+        out = a.out or OUTPUTS / f"{a.frames.parent.name}_{a.encoder}"
+        from multi_sg.depth.metric_depth import MetricDepthPredictor
         pred = MetricDepthPredictor(repo=a.model_repo, checkpoint=ckpt, encoder=a.encoder,
                                     dataset="hypersim", device=a.device, input_size=a.input_size)
     (out / "depth_mm").mkdir(parents=True, exist_ok=True)

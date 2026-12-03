@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."   # run from the repository root
 
 command -v git >/dev/null || {
     echo "Install Git first."
@@ -14,24 +14,24 @@ command -v curl >/dev/null || {
 }
 
 [[ -f pyproject.toml ]] || {
-    echo "Save this script in the MultiSG repository root."
+    echo "Keep this script in the scripts/ folder of the MultiSG repository."
     exit 1
 }
 
-[[ -f src/multi_sg/rgbd.py && -f src/multi_sg/metric_depth.py ]] || {
-    echo "Copy rgbd.py and metric_depth.py into src/multi_sg/ first."
+[[ -f src/multi_sg/depth/video.py && -f src/multi_sg/depth/metric_depth.py ]] || {
+    echo "src/multi_sg/depth/ is incomplete: check out the full repository."
     exit 1
 }
 
 # Accepts a recorded run (record_room.py: <run>/frames/, frames.csv, scans/) in any form:
-#   ./setup-rgbd.sh room_run1                  name of a run zip on the repo's "data" release
+#   scripts/setup-rgbd.sh room_run1                  name of a run zip on the repo's "data" release
 #                                              (downloaded once to work/data/)
-#   ./setup-rgbd.sh ~/Downloads/new_room.zip   a run zip (local file or https://...zip)
-#   ./setup-rgbd.sh ~/rob535/data/room_run1    a run folder (or its frames/ folder)
+#   scripts/setup-rgbd.sh ~/Downloads/new_room.zip   a run zip (local file or https://...zip)
+#   scripts/setup-rgbd.sh ~/rob535/data/room_run1    a run folder (or its frames/ folder)
 #     -> ViT-L metric depth + lidar/floor calibration for every frame, then a frame check
-#   ./setup-rgbd.sh room_run1.mp4              a video -> uncalibrated ViT-S depth (old path)
+#   scripts/setup-rgbd.sh room_run1.mp4              a video -> uncalibrated ViT-S depth (old path)
 # New room: zip the run folder (frames/, frames.csv, scans/, info.txt), add the zip to the
-# "data" release on GitHub, then ./setup-rgbd.sh <zip name without .zip>.
+# "data" release on GitHub, then scripts/setup-rgbd.sh <zip name without .zip>.
 VIDEO="${1:-}"
 ENCODER="${ENCODER:-vitl}"   # frames mode: vits | vitb | vitl
 
@@ -175,22 +175,22 @@ if [[ -d "$VIDEO" ]]; then
     uv run python -c "import torch; print('Using GPU:', torch.cuda.get_device_name(0)) if torch.cuda.is_available() else print('Using CPU (slow: ~10x)')"
 
     OUT="outputs/$(basename "$RUN_DIR")_${ENCODER}"
-    uv run python -m multi_sg.run_frames --frames "$FRAMES" --encoder "$ENCODER" --out "$OUT"
-    uv run python -m multi_sg.calibrate --run "$RUN_DIR" --depth "$OUT/depth_mm" --apply
+    uv run python -m multi_sg.depth.run_frames --frames "$FRAMES" --encoder "$ENCODER" --out "$OUT"
+    uv run python -m multi_sg.depth.calibrate --run "$RUN_DIR" --depth "$OUT/depth_mm" --apply
     echo "Raw network depth:   $OUT/depth_mm/"
     echo "Calibrated depth:    $OUT/calibrated/depth_mm/   (16-bit mm, same names as the photos)"
     echo "Side-by-side views:  $OUT/calibrated/preview/"
     echo "Check any frame later:"
-    echo "  uv run python -m multi_sg.check_frame --run \"$RUN_DIR\""
+    echo "  uv run python -m multi_sg.tools.check_frame --run \"$RUN_DIR\""
 
     # Spot-check: open any frame (photo + lidar dots, raw depth, calibrated depth).
     # Skipped without a terminal or a display (e.g. over ssh).
-    # Later: uv run python -m multi_sg.check_frame --run "$RUN_DIR"
+    # Later: uv run python -m multi_sg.tools.check_frame --run "$RUN_DIR"
     if [[ -t 0 && ( -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" || "$(uname -s)" == "Darwin" ) ]]; then
         echo
         read -r -p "Check a frame now? [y/N] " ANSWER
         if [[ "$ANSWER" =~ ^[Yy] ]]; then
-            uv run python -m multi_sg.check_frame --run "$RUN_DIR" --depth "$OUT"
+            uv run python -m multi_sg.tools.check_frame --run "$RUN_DIR" --depth "$OUT"
         fi
     fi
     exit 0
@@ -225,7 +225,7 @@ PY
 
 OUTPUT="outputs/test-$(date +%Y%m%d-%H%M%S)"
 
-uv run python -m multi_sg.rgbd \
+uv run python -m multi_sg.depth.video \
     --video "$VIDEO" \
     --output "$OUTPUT" \
     --model-repo "$MODEL_REPO" \

@@ -307,7 +307,7 @@ def main(argv=None):
             parser.error("Output must be a new or empty directory")
 
     try:
-        from multi_sg.metric_depth import MetricDepthPredictor
+        from multi_sg.depth.metric_depth import MetricDepthPredictor
 
         predictor = MetricDepthPredictor(
             repo=args.model_repo,

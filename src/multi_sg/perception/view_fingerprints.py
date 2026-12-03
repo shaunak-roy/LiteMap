@@ -2,7 +2,7 @@
 Show every segment in a fingerprint .pkl: an overview with all masks/boxes, then one
 panel per object (its mask highlighted, box, label, confidence, mask area).
 
-    python src/fingerprint/view_fingerprints.py fingerprints/test_img.pkl src/fingerprint/test_img.jpg
+    python3 src/multi_sg/perception/view_fingerprints.py fingerprints/test_img.pkl work/samples/test_img.jpg
 """
 import argparse
 import pickle

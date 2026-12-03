@@ -1,16 +1,276 @@
 # MultiSG
 
-## Object fingerprinting (single RGB image)
+MultiSG builds a 3D scene graph of a room from what an MBot sees. The robot drives
+around with a 640x480 camera and a 2D lidar. We turn the photos into calibrated metric
+depth, find and describe the objects in them, and, as the next step, fuse those into one
+graph of objects and how they relate (`cup on table`, `book inside cabinet`).
 
-`src/fingerprint/fingerprint_image.py` runs DovSG's 2D perception pipeline on one image: RAM tags, Grounding DINO boxes, NMS, SAM2 masks, and CLIP ViT-H-14 features. DovSG is a git submodule in `third_party/DovSG` and is not modified.
+The object side uses [DovSG](https://github.com/BJHYZJ/DovSG) unmodified, as a git
+submodule. Everything in `src/` is ours.
 
-For each detected object it saves a label, box, confidence, mask, a 1024-d CLIP image feature (masked crop and plain crop weighted 0.75/0.25) and a CLIP text feature of the label.
+## Status at a glance
+
+| Stage | Status | Where |
+|---|---|---|
+| Record a run (photos + odometry + lidar) | done, outside this repo (`record_room.py`) | runs published on the repo's `data` release |
+| Camera intrinsics (checkerboard) | done | `multi_sg/camera/`, `config/camera_calibration.yaml` |
+| Camera/lidar mounting on the robot | done, two values provisional | `config/mbot_mount.yaml`, `multi_sg/tools/overlay.py` |
+| Load a run with poses and lidar in every frame | done | `multi_sg/data.py` |
+| Metric depth for every photo (Depth Anything V2) | done | `multi_sg/depth/run_frames.py`, `scripts/setup-rgbd.sh` |
+| Depth corrected per frame with lidar + floor | done | `multi_sg/depth/calibrate.py` |
+| Tools to inspect depth and lidar | done | `multi_sg/tools/` |
+| Object detection, masks and CLIP features (single image / live) | done | `multi_sg/perception/` |
+| Export runs in DovSG's input format | **to do** | see [Roadmap](#roadmap-to-a-scene-graph) |
+| Objects fused across frames into 3D instances | **to do** | |
+| Scene graph (objects + `on` / `inside` / `belongs`) | **to do** | |
+| Updating the graph when the room changes | **to do** | |
+
+## Repository layout
+
+```
+MultiSG/
+├── config/                         all configuration and calibration results
+│   ├── mbot_mount.yaml             where the camera and lidar sit on the robot + intrinsics
+│   ├── camera_calibration.yaml     checkerboard result: K + distortion (640x480, RMS 0.88 px)
+│   └── camera_calibration.npz      the same, as numpy arrays
+├── scripts/                        setup scripts (run them from anywhere)
+│   ├── setup-rgbd.sh               one-command depth pipeline (Linux / macOS)
+│   ├── setup-rgbd.ps1              the same for Windows / CAEN lab PCs
+│   └── setup-dovsg-caen.ps1        DovSG fingerprinting environment on a CAEN PC
+├── src/multi_sg/                   all our code, one Python package
+│   ├── paths.py                    repo locations (config/, work/, outputs/, DovSG), defined once
+│   ├── data.py                     loads a recorded run: photos, odom poses, lidar, transforms
+│   ├── camera/                     the MBot camera
+│   │   ├── stream.py               reads the ffmpeg TCP stream (shared by every live tool)
+│   │   ├── view.py                 minimal live view
+│   │   ├── capture_images.py       saves checkerboard frames for calibration
+│   │   └── calibrate_intrinsics.py computes K + distortion -> config/camera_calibration.*
+│   ├── depth/                      depth for every photo
+│   │   ├── metric_depth.py         loads Depth Anything V2 metric weights, predicts metres
+│   │   ├── run_frames.py           runs the depth model on every photo of a run (resumable)
+│   │   ├── calibrate.py            per-frame correction of network depth with lidar + floor
+│   │   └── video.py                older path: depth for every frame of a video file
+│   ├── tools/                      interactive viewers and checks
+│   │   ├── check_frame.py          photo + lidar dots, raw depth, calibrated depth
+│   │   ├── view_depth.py           hover to read depth / 3D point; ground-truth entry mode
+│   │   └── overlay.py              lidar drawn on photos, to check the mounting
+│   └── perception/                 objects, with DovSG (runs in .venv-dovsg)
+│       ├── fingerprint_image.py    one image -> labels, boxes, masks, CLIP features
+│       ├── live_fingerprint.py     the same on the live MBot stream
+│       └── view_fingerprints.py    shows every detected segment in a saved result
+├── third_party/DovSG/              git submodule, pinned, not modified
+├── pyproject.toml, uv.lock         depth pipeline dependencies
+└── .python-version                 3.12
+```
+
+<details>
+<summary>Where things moved in the December 2026 reorganization</summary>
+
+| Before | Now |
+|---|---|
+| `./setup-rgbd.sh`, `.\setup-rgbd.ps1` | `scripts/setup-rgbd.sh`, `scripts\setup-rgbd.ps1` |
+| `scripts/setup_caen.ps1` | `scripts/setup-dovsg-caen.ps1` |
+| `src/camera_utils/calibration/calibration.yaml/.npz` | `config/camera_calibration.yaml/.npz` |
+| `src/camera_utils/camera_view.py` | `python3 -m multi_sg.camera.view` |
+| `src/camera_utils/calibration/capture_images.py` | `python3 -m multi_sg.camera.capture_images` |
+| `src/camera_utils/calibration/calibrate_camera.py` | `python3 -m multi_sg.camera.calibrate_intrinsics` |
+| `python -m multi_sg.run_frames` / `.calibrate` / `.metric_depth` | `multi_sg.depth.run_frames` / `.calibrate` / `.metric_depth` |
+| `python -m multi_sg.rgbd` | `multi_sg.depth.video` |
+| `python -m multi_sg.check_frame` / `.overlay`, `view_depth.py` | `multi_sg.tools.check_frame` / `.overlay` / `.view_depth` |
+| `src/fingerprint/*.py` | `src/multi_sg/perception/*.py` |
+
+</details>
+
+Generated and downloaded files go in `work/` (models, run zips, calibration images,
+sample images), `outputs/` (depth results) and `fingerprints/`. All three are git-ignored, as are images and model weights.
+
+## Getting the code
+
+```bash
+git clone --recurse-submodules https://github.com/shaunak-roy/MultiSG.git
+cd MultiSG
+```
+
+If you already cloned without `--recurse-submodules`, run `git submodule update --init`.
+
+The repo needs **two separate Python environments**, because DovSG's pinned packages do
+not support Python 3.12:
+
+| Environment | Python | Used by | Made by |
+|---|---|---|---|
+| `.venv` | 3.12 | everything except `perception/` | `scripts/setup-rgbd.sh` / `.ps1` |
+| `.venv-dovsg` | 3.10 or 3.11 | `multi_sg/perception/` | the steps below, or `scripts/setup-dovsg-caen.ps1` |
+
+---
+
+## Depth pipeline (setup-rgbd)
+
+`scripts/setup-rgbd.sh` (Linux/macOS) and `scripts/setup-rgbd.ps1` (Windows) take a recorded run and
+produce calibrated metric depth for every photo in one command. They install whatever is
+missing first, so they also work on a fresh machine or a CAEN PC whose profile was wiped.
+
+### What a recorded run is
+
+A run is the folder written by `record_room.py` on the robot:
+
+```
+room_run1/
+├── frames/NNNNNN.jpg    640x480 photos
+├── frames.csv           i, t, file, x, y, yaw, scan_dt   (odometry pose at each photo)
+├── scans/NNNNNN.npz     ranges, angles, t                (nearest lidar scan to each photo)
+└── info.txt
+```
+
+Runs are shared as zips on the GitHub release named **`data`**. To add a new room, zip
+the run folder, upload the zip to that release, and pass its name (without `.zip`) to the
+script.
+
+### Usage
+
+```bash
+scripts/setup-rgbd.sh room_run1                  # a run zip on the "data" release
+scripts/setup-rgbd.sh ~/Downloads/new_room.zip   # a local zip, or an https://...zip URL
+scripts/setup-rgbd.sh ~/data/room_run1           # a run folder (or its frames/ folder)
+ENCODER=vits scripts/setup-rgbd.sh room_run1     # faster, less accurate model (vits | vitb | vitl)
+scripts/setup-rgbd.sh some_video.mp4             # older mode: uncalibrated depth for a video
+```
+
+On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-rgbd.ps1 room_run1
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-rgbd.ps1 room_run1 -Encoder vits
+```
+
+### What it does
+
+1. **Installs the tools.** It installs uv if needed, then Python 3.12, numpy, PyAV and
+   OpenCV.
+2. **Picks a PyTorch build your GPU driver can run.** It reads the CUDA version from
+   `nvidia-smi`: 13.2 or newer gets `cu132`, 12.8 or newer gets `cu128`, 12.6 or newer
+   gets `cu126`, and anything else, or no NVIDIA GPU, gets the CPU build. Macs get the
+   standard build, which can use the Apple GPU.
+3. **Downloads the model.** It clones Depth-Anything-V2, pinned to one commit, into
+   `work/Depth-Anything-V2`, and downloads the metric (Hypersim) weights into
+   `work/checkpoints/`.
+4. **Gets the run.** Zips are downloaded and unpacked once, into `work/data/`.
+5. **Runs depth on every photo** with `multi_sg.depth.run_frames` (ViT-L by default). This
+   step is resumable: frames that already have depth are skipped.
+6. **Calibrates every frame** with `multi_sg.depth.calibrate --apply` (see below).
+7. **Offers to open `check_frame`** if you have a display.
+
+Expect about 10x slower runs on CPU than on a GPU.
+
+### Output
+
+```
+outputs/<run>_<encoder>/
+├── depth_mm/                 raw network depth
+├── calibrated/depth_mm/      calibrated depth: 16-bit PNG, millimetres, 0 = invalid,
+│                             same file names as the photos
+├── calibrated/preview/       side-by-side images for checking by eye
+└── run.json                  model, encoder, device, status
+```
+
+Depth is the camera's forward distance Z (OpenCV optical frame), not the straight-line
+range.
+
+### Why calibration is needed
+
+Depth Anything V2 gets the order of things right but the scale wrong. The model was
+trained on cameras mounted much higher than ours (7 cm off the floor), so near objects
+come out about twice as far away as they really are. `calibrate.py` fixes this one frame
+at a time, using two sets of points whose true depth is known without a tape measure:
+
+- **Lidar:** each lidar return is projected into the photo, with the robot's motion
+  between photo and scan compensated. Image columns at depth edges are skipped.
+- **Floor:** pixels below the horizon where the floor is visible. Their depth follows from
+  the camera height and tilt in `config/mbot_mount.yaml`.
+
+The fit is robust to outliers (RANSAC, then weighted least squares) and must stay
+monotone, so more network depth always means more real depth. Points are split 70/30,
+and accuracy is measured only on the held-out 30%.
+
+Reported held-out error with ViT-L on `room_run1`: **2.4% under 1.5 m, 1.2% on the
+floor, about 11% overall**. Before calibration, near depth was off by 82–104%.
+
+### Inspection tools
+
+Activate the depth environment first with `source .venv/bin/activate` (Windows:
+`.venv\Scripts\activate`).
+
+| Command | What it shows |
+|---|---|
+| `python3 -m multi_sg.tools.check_frame --run <run folder>` | Photo with lidar dots, raw depth and calibrated depth for any frame. Jump by number (`830`), time (`3:00`) or `r` for a random frame. Hover to compare against the lidar. |
+| `python3 -m multi_sg.tools.view_depth --rgb-dir <frames> --depth-dir <depth_mm>` | Hover to read depth, range and the 3D point. `--gt file.csv` adds a mode for typing in tape-measured distances. |
+| `python3 -m multi_sg.tools.overlay --run <run folder>` | Lidar drawn on photos plus a top-down view, to check the camera/lidar mounting. |
+| `python3 -m multi_sg.depth.calibrate --run <run> --depth <depth_mm>` | Compares calibration methods (raw, one scale, lidar-only, lidar + floor) on held-out points. |
+
+Each script lists its keyboard controls with `--help`.
+
+### Things to know
+
+- **The setup scripts run `uv add` every time**, which rewrites `pyproject.toml` and
+  `uv.lock`. A machine with a different GPU setup will show those files as modified.
+  Don't commit those changes by accident.
+- **Robot frames** (`data.py`): `world` is the odometry frame, `robot` is x forward,
+  y left, z up with its origin on the floor, and `cam` is the OpenCV optical frame. A
+  transform `T_a_b` maps points in frame b to frame a. Each frame exposes
+  `f.rgb, f.K, f.T_world_cam, f.scan_cam, f.turning`.
+- **Frames taken while turning** (more than 1° of yaw between photo and scan) are flagged.
+  Their lidar isn't used for calibration.
+
+---
+
+## Camera calibration
+
+The camera intrinsics come from a checkerboard calibration: 640x480, 72 views, RMS
+reprojection error 0.88 px. The result is in `config/camera_calibration.yaml` (with lens
+distortion), and `fx, fy, cx, cy` are copied into `config/mbot_mount.yaml`, which the
+depth code reads.
+
+```bash
+# save checkerboard frames from the robot's stream (SPACE to save, q to quit)
+python3 -m multi_sg.camera.capture_images --url tcp://<mbot-ip>:8888
+# compute K and distortion (--cols/--rows count INNER corners, --square is in mm)
+python3 -m multi_sg.camera.calibrate_intrinsics --cols 3 --rows 5 --square 40
+```
+
+Images go to `work/calib_images/` (git-ignored). The result overwrites
+`config/camera_calibration.yaml` and `.npz`. After recalibrating, copy the new
+`fx, fy, cx, cy` into the `intrinsics` section of `config/mbot_mount.yaml`.
+
+The camera stream is ffmpeg over TCP at `tcp://<mbot-ip>:8888`, read by
+`multi_sg/camera/stream.py`. Instead of passing `--url` every time, you can set the
+robot's address once with `export MBOT_STREAM_URL=tcp://<mbot-ip>:8888`.
+`python3 -m multi_sg.camera.view` is a minimal live viewer and a starting point for
+live processing.
+
+---
+
+## Object fingerprinting (DovSG perception)
+
+`src/multi_sg/perception/fingerprint_image.py` runs DovSG's 2D perception pipeline on one image:
+RAM tags, Grounding DINO boxes, NMS, SAM2 masks, and CLIP ViT-H-14 features. DovSG is a
+git submodule in `third_party/DovSG` and is not modified.
+
+For each detected object it saves a label, box, confidence, mask, a 1024-d CLIP image
+feature (masked crop and plain crop weighted 0.75/0.25) and a CLIP text feature of the
+label.
 
 ### Requirements
 
 - Linux with an NVIDIA GPU. All four models load onto one GPU and their weights alone are about 7 to 8 GB, so use a card with clearly more than 8 GB (16 GB or more is safe). `--device cpu` works but is slow and needs about 10 GB of RAM.
 - Python 3.10 or 3.11 (not 3.12: `supervision==0.14.0` does not support it).
 - About 18 GB of disk: 11.5 GB of checkpoints plus the Python environment.
+
+On a **CAEN Windows PC**, run `powershell -ExecutionPolicy Bypass -File scripts\setup-dovsg-caen.ps1`
+instead of steps 1–3. It installs Git and uv without admin rights, builds both
+environments, and caches the 11 GB of checkpoints on your `N:` drive so later setups copy
+them instead of downloading again. It also keeps a copy of itself at
+`N:\multisg-cache\setup-dovsg-caen.ps1` for after a profile wipe. Without a compiler, Grounding
+DINO's CUDA op can't be built, so `fingerprint_image.py` switches to the pure-PyTorch
+version, which still runs on the GPU.
 
 ### 1. Get the code
 
@@ -65,7 +325,7 @@ If `ram_swin_large_14m.pth` is no longer in that Space, download it from the `xi
 ```bash
 source .venv-dovsg/bin/activate
 python3 -c "import torch, sam2, groundingdino, ram, open_clip, supervision, open3d; print(torch.__version__, torch.cuda.is_available(), supervision.__version__)"
-python3 src/fingerprint/fingerprint_image.py path/to/image.jpg
+python3 src/multi_sg/perception/fingerprint_image.py path/to/image.jpg
 ```
 
 The first command should print `2.3.1+cu121 True 0.14.0`. The script can be run from any directory and writes two files to `fingerprints/` (change with `--out`):
@@ -78,6 +338,84 @@ python3 -c "import pickle; d = pickle.load(open('fingerprints/image.pkl', 'rb'))
 ```
 
 Options: `--device cpu`, and `--add_classes "red mug" "stapler"` to add labels that Grounding DINO should always look for (DovSG's own lab-specific list is cleared by default).
+
+### Live and viewing
+
+The perception scripts run in `.venv-dovsg`, so start them by file path as shown, not
+with `python3 -m`.
+
+```bash
+# fingerprints on the live MBot stream; frames are undistorted with config/camera_calibration.npz
+python3 src/multi_sg/perception/live_fingerprint.py --url tcp://<mbot-ip>:8888
+#   s: save the current frame's image + .pkl to fingerprints/live/   q: quit
+
+# every segment of a saved result, one panel per object
+python3 src/multi_sg/perception/view_fingerprints.py fingerprints/image.pkl path/to/image.jpg
+```
+
+The live view takes about 2 s per frame on an RTX 2000 Ada.
+
+---
+
+## Roadmap to a scene graph
+
+DovSG already contains everything after perception: fusing detections into 3D objects,
+building the graph and updating it. What's missing is the bridge from our runs into
+DovSG's input format, plus checking that each stage works on our data. The table below
+lists each DovSG stage, with the matching function in
+`third_party/DovSG/dovsg/controller.py`.
+
+| # | Stage | DovSG code | What we have | What's left |
+|---|---|---|---|---|
+| 1 | RGB-D + camera pose per frame | `ViewDataset` (`memory/view_dataset.py`) | photos, calibrated depth, odom-based `T_world_cam` (`data.py`) | **Export script** (below) |
+| 2 | 2D perception on every frame | `get_semantic_memory` | `fingerprint_image.py` runs the same code on one image | Run on all exported frames. Check speed: about 2 s/frame, so subsample. |
+| 3 | Fuse detections into 3D objects | `get_instances` (`memory/instances/`) | nothing yet | Run it and tune voxel size and merge thresholds for our depth noise |
+| 4 | Build the scene graph | `get_instance_scene_graph` (`memory/scene_graph/`) | nothing yet | Run it. The root node is `floor`, and edges are `on` / `inside` / `belongs`. |
+| 5 | Update when the room changes | `update_scene`, `find_need_to_delete_indexes` | nothing yet | Needs relocalization in an existing map (DovSG uses ACE + LightGlue) |
+| 6 | Language task planning, navigation, manipulation | `task_planning/`, `navigation/`, `manipulation/` | not planned yet | Decide what we need. Navigation may fit the MBot, but manipulation does not. |
+
+### 1. Export a run in DovSG's format (the main missing piece)
+
+`ViewDataset` reads one folder per run:
+
+```
+<export>/
+├── metadata.json       {"w": 640, "h": 480, "K": [9 numbers], "dist_coef": [5], "length": N}
+├── rgb/NNNNNN.jpg      photos, numbered 0..N-1 with no gaps
+├── point/NNNNNN.npy    per-pixel 3D points (H x W x 3, float32), from calibrated depth + K
+├── mask/NNNNNN.npy     per-pixel validity (H x W, bool): depth > 0 and in range
+└── poses/NNNNNN.txt    4x4 camera pose, from data.py's T_world_cam
+```
+
+A new `src/multi_sg/scene_graph/export_dovsg.py` could build this from a `Run` and
+`outputs/<run>_<encoder>/calibrated/depth_mm/`. Before relying on it, check these against
+DovSG's own recorder (`dovsg/scripts/realsense_recorder.py` and `pose_estimation.py`):
+
+- whether `point/` holds camera-frame or world-frame points, and the units
+- the direction of the pose (camera-to-world or world-to-camera)
+- which axis DovSG treats as up. It aligns its map to the floor in
+  `transform_pose_with_floor`, and our world frame is already z-up.
+- whether to undistort the photos first. The intrinsics in `mbot_mount.yaml` assume no
+  distortion, but `config/camera_calibration.yaml` has distortion coefficients.
+
+### 2. Accuracy we still need
+
+- **Pose:** odometry drifts. That's fine for one short run, but the graph will smear
+  objects over a long one. Options are lidar scan matching or ICP on the depth.
+- **Depth beyond about 1.5 m** is around 11% off. Objects far from the robot will be fused
+  less reliably, so consider capping range in the export.
+- **Mounting:** camera `pitch_deg` (-1°) is marked provisional in
+  `config/mbot_mount.yaml`, and lidar x/y = 0 was assumed, not measured.
+
+### Housekeeping
+
+- The intrinsics exist in two files: `config/mbot_mount.yaml` (read by all the depth
+  code) and `config/camera_calibration.yaml` (the calibration result). Having
+  `mbot_mount.yaml` read the calibration file directly would leave one copy.
+- `src/multi_sg/__init__.py` (the `multi-sg` command) is still a placeholder that prints
+  a greeting.
+- `record_room.py`, which records runs on the robot, is not in this repo yet. Adding it
+  would keep the recording format and the loaders together.
 
 ## Acknowledgement
 
@@ -94,3 +432,5 @@ The perception pipeline is [DovSG](https://github.com/BJHYZJ/DovSG), used unmodi
   pages={4252-4259},
   doi={10.1109/LRA.2025.3547643}}
 ```
+
+Depth comes from [Depth Anything V2](https://github.com/DepthAnything/Depth-Anything-V2).

@@ -26,8 +26,8 @@ import cv2
 import numpy as np
 import yaml
 
-REPO = Path(__file__).resolve().parents[2]
-DEFAULT_MOUNT = REPO / "config" / "mbot_mount.yaml"
+from multi_sg.paths import MOUNT_YAML as DEFAULT_MOUNT, REPO
+
 # room_run1: the recording folder on Sid's laptop, else the copy setup-rgbd unpacks from the
 # "data" release zip (work/data/room_run1/room_run1)
 DEFAULT_RUN = next((p for p in (Path("~/rob535/data/room_run1").expanduser(),

@@ -13,9 +13,9 @@ Works with:
   depth_cloud.py output  --rgb-dir pointing at room_run1/frames, --depth-dir at <out>/depth
 
 Usage:
-  python view_depth.py outputs/test-20261112-215807
-  python view_depth.py outputs/test-20261112-215807 --start 5
-  python view_depth.py --rgb-dir ~/rob535/data/room_run1/frames --depth-dir cloud_out/depth
+  python3 -m multi_sg.tools.view_depth outputs/test-20261112-215807
+  python3 -m multi_sg.tools.view_depth outputs/test-20261112-215807 --start 5
+  python3 -m multi_sg.tools.view_depth --rgb-dir ~/rob535/data/room_run1/frames --depth-dir cloud_out/depth
 
 Controls:
   mouse over image   read depth
@@ -52,9 +52,13 @@ import cv2
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.widgets import TextBox
+import yaml
 
-# our MBot camera calibration (640x480)
-FX, FY, CX, CY = 554.3148, 555.9327, 312.1483, 264.0024
+from multi_sg.paths import MOUNT_YAML
+
+# our MBot camera intrinsics (640x480), from the single copy in config/mbot_mount.yaml
+_K = yaml.safe_load(MOUNT_YAML.read_text())["intrinsics"]
+FX, FY, CX, CY = _K["fx"], _K["fy"], _K["cx"], _K["cy"]
 IMG_EXT = (".png", ".jpg", ".jpeg")
 DEFAULT_GT = Path("~/rob535/data/room_run1/gt.csv").expanduser()
 GT_COLS = ["frame", "u", "v", "true_Z_m", "true_range_m", "net_Z_m", "depth_src", "note"]

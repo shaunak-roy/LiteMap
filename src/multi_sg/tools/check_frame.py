@@ -9,13 +9,13 @@ Hover over any panel: shows pixel, raw depth, calibrated depth, and the lidar's 
 if a lidar dot is within a few pixels (so you can compare against a real measurement).
 The title line also gives how well this frame's calibrated depth agrees with its lidar.
 
-Usage (any recorded run; depth must exist from ./setup-rgbd.sh <run>/frames first):
-  uv run python -m multi_sg.check_frame                       # room_run1: shows frame count, asks
-  uv run python -m multi_sg.check_frame 830                   # frame number
-  uv run python -m multi_sg.check_frame 3:00                  # time since the start (m:ss)
-  uv run python -m multi_sg.check_frame r                     # a random frame
-  uv run python -m multi_sg.check_frame --run ~/rob535/data/new_room      # another run: asks
-  uv run python -m multi_sg.check_frame 120 --run ~/rob535/data/new_room
+Usage (any recorded run; depth must exist from scripts/setup-rgbd.sh <run> first):
+  uv run python -m multi_sg.tools.check_frame                       # room_run1: shows frame count, asks
+  uv run python -m multi_sg.tools.check_frame 830                   # frame number
+  uv run python -m multi_sg.tools.check_frame 3:00                  # time since the start (m:ss)
+  uv run python -m multi_sg.tools.check_frame r                     # a random frame
+  uv run python -m multi_sg.tools.check_frame --run ~/rob535/data/new_room      # another run: asks
+  uv run python -m multi_sg.tools.check_frame 120 --run ~/rob535/data/new_room
 
 The depth folder is found automatically as outputs/<run name>_<vitl|vitb|vits> (what
 setup-rgbd.sh writes); override with --depth.
@@ -295,7 +295,7 @@ def main():
         base = next((c for c in cands if (c / "calibrated" / "depth_mm").is_dir()), None)
         if base is None:
             raise SystemExit(f"no calibrated depth for {run_dir.name}: run first\n"
-                             f"  ./setup-rgbd.sh {run_dir / 'frames'}")
+                             f"  scripts/setup-rgbd.sh {run_dir}")
     n_cal = len(list((base / "calibrated" / "depth_mm").glob("*.png")))
     dur = run.t[-1] - run.t[0]
     last = int(run.idx[-1])

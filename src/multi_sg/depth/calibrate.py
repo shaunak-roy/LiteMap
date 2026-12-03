@@ -23,7 +23,7 @@ Methods compared:
   inv_lidar  inverse-depth affine fitted on lidar only
   inv_both   inverse-depth affine fitted on lidar + floor
 
-  uv run python -m multi_sg.calibrate --depth outputs/room_run1_vits/depth_mm --every 5
+  uv run python -m multi_sg.depth.calibrate --depth outputs/room_run1_vits/depth_mm --every 5
 """
 from __future__ import annotations
 
@@ -448,7 +448,7 @@ def fit_full(f, dnet, h, pitch_down):
 
 def apply_all(run, dep, out, h, pitch, zmax=10.0, preview_every=1):
     """Write calibrated depth for every frame that has network depth."""
-    from multi_sg.rgbd import depth_millimeters
+    from multi_sg.depth.video import depth_millimeters
     (out / "depth_mm").mkdir(parents=True, exist_ok=True)
     (out / "preview").mkdir(exist_ok=True)
     turning = run.turning_mask()

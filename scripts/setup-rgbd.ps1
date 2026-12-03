@@ -1,16 +1,16 @@
 # Windows twin of setup-rgbd.sh (CAEN lab PCs: no admin, profile wiped at logout, so this
 # installs everything from scratch each session). Run from the MultiSG repository root:
 #
-#   powershell -ExecutionPolicy Bypass -File .\setup-rgbd.ps1 room_run1
+#   powershell -ExecutionPolicy Bypass -File .\scripts\setup-rgbd.ps1 room_run1
 #       name of a run zip on the repo's "data" release (downloaded once to work\data\)
-#   powershell -ExecutionPolicy Bypass -File .\setup-rgbd.ps1 C:\Downloads\new_room.zip
+#   powershell -ExecutionPolicy Bypass -File .\scripts\setup-rgbd.ps1 C:\Downloads\new_room.zip
 #       a run zip (local file or https://...zip)
-#   powershell -ExecutionPolicy Bypass -File .\setup-rgbd.ps1 C:\data\room_run1
+#   powershell -ExecutionPolicy Bypass -File .\scripts\setup-rgbd.ps1 C:\data\room_run1
 #       a run folder (or its frames\ folder)
 #       -> ViT-L metric depth + lidar/floor calibration for every frame, then a frame check
 #   New room: zip the run folder (frames\, frames.csv, scans\, info.txt), add the zip to the
 #   "data" release on GitHub, then run this with the zip name (without .zip).
-#   powershell -ExecutionPolicy Bypass -File .\setup-rgbd.ps1 C:\data\room_run1.mp4
+#   powershell -ExecutionPolicy Bypass -File .\scripts\setup-rgbd.ps1 C:\data\room_run1.mp4
 #       -> uncalibrated ViT-S depth (old video path)
 #   ... -Encoder vits      smaller/faster model in frames mode
 param(
@@ -21,7 +21,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is very slow with the progress bar
-Set-Location $PSScriptRoot
+Set-Location (Split-Path -Parent $PSScriptRoot)   # run from the repository root
 
 function Invoke-Checked {
     param(
@@ -55,14 +55,14 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 }
 
 if (-not (Test-Path "pyproject.toml")) {
-    throw "Save this script in the MultiSG repository root."
+    throw "Keep this script in the scripts\ folder of the MultiSG repository."
 }
 
 if (
-    -not (Test-Path "src/multi_sg/rgbd.py") -or
-    -not (Test-Path "src/multi_sg/metric_depth.py")
+    -not (Test-Path "src/multi_sg/depth/video.py") -or
+    -not (Test-Path "src/multi_sg/depth/metric_depth.py")
 ) {
-    throw "Copy rgbd.py and metric_depth.py into src/multi_sg/ first."
+    throw "src/multi_sg/depth/ is incomplete: check out the full repository."
 }
 
 if (-not $Video) {
@@ -216,22 +216,22 @@ if (Test-Path -LiteralPath $Video -PathType Container) {
     Invoke-Checked "uv" @("run", "python", "-c", $deviceCheck)
 
     $out = "outputs/$(Split-Path $runDir -Leaf)_$Encoder"
-    Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.run_frames",
+    Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.depth.run_frames",
                           "--frames", $frames, "--encoder", $Encoder, "--out", $out)
-    Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.calibrate",
+    Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.depth.calibrate",
                           "--run", $runDir, "--depth", "$out/depth_mm", "--apply")
 
     Write-Host "Raw network depth:   $out/depth_mm/"
     Write-Host "Calibrated depth:    $out/calibrated/depth_mm/   (16-bit mm, same names as the photos)"
     Write-Host "Side-by-side views:  $out/calibrated/preview/"
     Write-Host "Check any frame later:"
-    Write-Host "  uv run python -m multi_sg.check_frame --run `"$runDir`""
+    Write-Host "  uv run python -m multi_sg.tools.check_frame --run `"$runDir`""
 
     # Spot-check any frame (photo + lidar dots, raw depth, calibrated depth).
     Write-Host ""
     $answer = Read-Host "Check a frame now? [y/N]"
     if ($answer -match "^[Yy]") {
-        Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.check_frame",
+        Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.tools.check_frame",
                               "--run", $runDir, "--depth", $out)
     }
     exit 0
@@ -257,7 +257,7 @@ Invoke-Checked "uv" @("run", "python", "-c", $deviceCheck)
 $output = "outputs/test-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 
 Invoke-Checked "uv" @(
-    "run", "python", "-m", "multi_sg.rgbd",
+    "run", "python", "-m", "multi_sg.depth.video",
     "--video", $Video,
     "--output", $output,
     "--model-repo", $modelRepo,

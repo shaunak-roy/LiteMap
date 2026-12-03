@@ -5,14 +5,13 @@ Loads DovSG's perception models once, then runs them on the newest frame from th
 robot's ffmpeg TCP stream and shows the annotated result. Frames that arrive while a
 frame is being processed are dropped, so the view lags by one processing step at most.
 
-    python src/fingerprint/live_fingerprint.py --url tcp://<mbot-ip>:8888
+    python3 src/multi_sg/perception/live_fingerprint.py --url tcp://<mbot-ip>:8888
 
     s       : save the current frame's annotated image + det_res .pkl
     q / ESC : quit
 """
 import argparse
 import pickle
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -21,25 +20,15 @@ import cv2
 import numpy as np
 import torch
 
-HERE = Path(__file__).resolve().parent
-DEFAULT_CALIB = HERE.parent / "camera_utils" / "calibration" / "calibration.npz"
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent / "camera_utils" / "calibration"))
-from capture_images import DEFAULT_URL, stream_frames  # noqa: E402
-from fingerprint_image import load_semantic_memory  # noqa: E402
-
-
-def find_ffmpeg():
-    exe = shutil.which("ffmpeg")
-    if exe:
-        return exe
-    import imageio_ffmpeg  # bundled binary, no admin install needed
-
-    return imageio_ffmpeg.get_ffmpeg_exe()
+# Runs in .venv-dovsg, where multi_sg is not installed: make src/ importable.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from multi_sg.camera.stream import DEFAULT_URL, find_ffmpeg, stream_frames  # noqa: E402
+from multi_sg.paths import CAMERA_CALIB_NPZ  # noqa: E402
+from multi_sg.perception.fingerprint_image import load_semantic_memory  # noqa: E402
 
 
 def load_undistorter(calib_path, width, height):
-    """Undistort maps from the camera_utils calibration. The undistorted image keeps the
+    """Undistort maps from the camera intrinsics calibration. The undistorted image keeps the
     same K, so detections on it can be back-projected with K and zero distortion."""
     calib = np.load(calib_path)
     K, dist = calib["camera_matrix"], calib["dist_coeffs"]
@@ -58,7 +47,7 @@ def main():
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--add_classes", nargs="*", default=[])
     parser.add_argument("--out", default="fingerprints/live", help="where 's' saves frames")
-    parser.add_argument("--calib", default=str(DEFAULT_CALIB), help="calibration .npz from calibrate_camera.py")
+    parser.add_argument("--calib", default=str(CAMERA_CALIB_NPZ), help="calibration .npz from calibrate_intrinsics.py")
     parser.add_argument("--no_undistort", action="store_true", help="run on raw (distorted) frames")
     args = parser.parse_args()
 

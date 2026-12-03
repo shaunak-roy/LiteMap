@@ -6,6 +6,9 @@
 outputs/
 work/
 fingerprints/
+# recorded runs, wherever they are unpacked (zip or folder)
+room_run1/
+room_run1.zip
 *.jpg
 *.png
 *.jpeg
@@ -26,6 +29,9 @@ dist/
 *.bag
 *.db3
 *.mcap
+
+# Slurm job logs (scripts/greatlakes-cloud.sbatch)
+slurm-*.out
 
 # partial downloads from scripts/setup_caen.ps1 and setup-rgbd.*
 *.part

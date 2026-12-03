@@ -19,6 +19,7 @@ submodule. Everything in `src/` is ours.
 | Metric depth for every photo (Depth Anything V2) | done | `multi_sg/depth/run_frames.py`, `scripts/setup-rgbd.sh` |
 | Depth corrected per frame with lidar + floor | done | `multi_sg/depth/calibrate.py` |
 | Tools to inspect depth and lidar | done | `multi_sg/tools/` |
+| 3D point cloud of a run (calibrated depth + odometry poses) | done, not yet run on real data | `multi_sg/cloud/`, `scripts/greatlakes-cloud.sbatch` |
 | Object detection, masks and CLIP features (single image / live) | done | `multi_sg/perception/` |
 | Export runs in DovSG's input format | **to do** | see [Roadmap](#roadmap-to-a-scene-graph) |
 | Objects fused across frames into 3D instances | **to do** | |
@@ -36,7 +37,8 @@ MultiSG/
 ├── scripts/                        setup scripts (run them from anywhere)
 │   ├── setup-rgbd.sh               one-command depth pipeline (Linux / macOS)
 │   ├── setup-rgbd.ps1              the same for Windows / CAEN lab PCs
-│   └── setup-dovsg-caen.ps1        DovSG fingerprinting environment on a CAEN PC
+│   ├── setup-dovsg-caen.ps1        DovSG fingerprinting environment on a CAEN PC
+│   └── greatlakes-cloud.sbatch     Great Lakes GPU job: depth + calibration + point cloud
 ├── src/multi_sg/                   all our code, one Python package
 │   ├── paths.py                    repo locations (config/, work/, outputs/, DovSG), defined once
 │   ├── data.py                     loads a recorded run: photos, odom poses, lidar, transforms
@@ -50,6 +52,9 @@ MultiSG/
 │   │   ├── run_frames.py           runs the depth model on every photo of a run (resumable)
 │   │   ├── calibrate.py            per-frame correction of network depth with lidar + floor
 │   │   └── video.py                older path: depth for every frame of a video file
+│   ├── cloud/                      one 3D point cloud per run
+│   │   ├── backproject.py          depth -> camera-frame points, edge filter, keyframes
+│   │   └── build.py                fuses keyframes with odometry poses -> cloud.ply, topdown.png
 │   ├── tools/                      interactive viewers and checks
 │   │   ├── check_frame.py          photo + lidar dots, raw depth, calibrated depth
 │   │   ├── view_depth.py           hover to read depth / 3D point; ground-truth entry mode
@@ -58,6 +63,8 @@ MultiSG/
 │       ├── fingerprint_image.py    one image -> labels, boxes, masks, CLIP features
 │       ├── live_fingerprint.py     the same on the live MBot stream
 │       └── view_fingerprints.py    shows every detected segment in a saved result
+├── tests/synth_cloud_test.py       synthetic room check for multi_sg.cloud (no GPU needed)
+├── docs/handoff-point-cloud.md     notes for running the point cloud on another machine
 ├── third_party/DovSG/              git submodule, pinned, not modified
 ├── pyproject.toml, uv.lock         depth pipeline dependencies
 └── .python-version                 3.12
@@ -219,6 +226,60 @@ Each script lists its keyboard controls with `--help`.
   `f.rgb, f.K, f.T_world_cam, f.scan_cam, f.turning`.
 - **Frames taken while turning** (more than 1° of yaw between photo and scan) are flagged.
   Their lidar isn't used for calibration.
+
+---
+
+## Point cloud (multi_sg.cloud)
+
+`multi_sg.cloud.build` turns a run with calibrated depth into one coloured 3D point cloud in
+the odometry world frame (z up, floor at z = 0). It uses **wheel-odometry poses only, with no
+SLAM**.
+
+```bash
+python3 -m multi_sg.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl
+```
+
+For each keyframe (a new one every 5 cm or 5° of odometry; frames taken while turning are skipped):
+
+1. Read the calibrated depth (`calibrated/depth_mm/`, millimetres) as metres.
+2. Keep pixels with depth in 0.10–3.0 m (`--zmin`, `--zmax`; depth beyond 1.5 m is about
+   11% off) that are not on a depth edge. Monocular depth blurs object boundaries into
+   "flying pixels" between foreground and background. A pixel is dropped when its inverse
+   depth changes faster than 1.5x the rate on the floor (`--edge`), which is the steepest any
+   real surface can look from a camera 7 cm above the floor.
+3. Backproject: `X = (u - cx) Z / fx`, `Y = (v - cy) Z / fy` in the camera frame, then move
+   the points to the world with `T_world_cam` from `data.py`.
+4. Average all points into 2 cm voxels (`--voxel`), keeping a voxel only if at least 2
+   keyframes saw it (`--min-frames`).
+
+It writes `outputs/<run>_<encoder>/cloud/`:
+
+| File | What it is |
+|---|---|
+| `cloud.ply` | the cloud (x y z in metres, RGB, `frames` = keyframes that saw each voxel); open it in CloudCompare or MeshLab |
+| `topdown.png` | left: the cloud from above in colour. Right: cloud obstacles (grey) against the lidar (red) and the odometry path (blue) |
+| `keyframes.csv`, `summary.json` | frames used, parameters, counts, and the floor height found (should be about 0) |
+
+**Checking it:** in `topdown.png`, the grey walls should sit under the red lidar, and walls
+seen twice (for example after a loop) should coincide. Doubled or smeared walls mean odometry
+drift. The next step then is pose refinement, starting with 2D lidar scan matching, before
+the cloud is used downstream.
+
+Tested on a synthetic room with exact depth, where every point lands within 0.3 mm of the
+true surface. With edge-blurred depth, the edge filter cuts voxels more than 5 cm off a
+surface from 4.8% to 1.5%.
+
+### On Great Lakes
+
+This laptop has too little disk space for GPU PyTorch, so the full chain runs as a Slurm job.
+From the repo root on Great Lakes:
+
+```bash
+sbatch --account=<your_account> scripts/greatlakes-cloud.sbatch room_run1
+```
+
+The job runs `setup-rgbd.sh`, then prints the held-out calibration error table, then builds
+the cloud. Notes on the partition, `uv add` edits and internet access are at the top of the script.
 
 ---
 
@@ -401,7 +462,10 @@ DovSG's own recorder (`dovsg/scripts/realsense_recorder.py` and `pose_estimation
 ### 2. Accuracy we still need
 
 - **Pose:** odometry drifts. That's fine for one short run, but the graph will smear
-  objects over a long one. Options are lidar scan matching or ICP on the depth.
+  objects over a long one. The point cloud (`multi_sg.cloud`) uses odometry only, for now.
+  **If its `topdown.png` shows doubled or smeared walls, add SLAM / pose refinement next**:
+  2D lidar scan matching first (ICP or slam_toolbox, not ROB 550 assignment code), and
+  DROID-SLAM or ORB-SLAM3 only if that isn't enough.
 - **Depth beyond about 1.5 m** is around 11% off. Objects far from the robot will be fused
   less reliably, so consider capping range in the export.
 - **Mounting:** camera `pitch_deg` (-1°) is marked provisional in

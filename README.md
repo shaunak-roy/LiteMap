@@ -10,7 +10,30 @@ submodule. Everything in `src/` is ours.
 
 ## Progress log
 
-Newest first. Each entry says what changed and where to pick up.
+Newest first. Each entry says what changed and where to pick up. Every number is in
+`experiments/LOG.md` with the command that made it.
+
+**Dec 5, 2026: first DovSG scene graph of room_run1 (E004)**
+- New `src/multi_sg/perception/scene_graph.py`: runs DovSG's own memory pipeline (RAM,
+  Grounding DINO, SAM 2, CLIP -> merge across frames -> scene graph) on the export, on the OMEN
+  laptop's 8 GB GPU. Two workarounds: RAM runs on the CPU, and an exact SciPy stand-in replaces
+  `pytorch3d.ops.box3d_overlap`. DovSG's files are unchanged.
+- Result: 81 objects of 18 classes, 11 object-on-object relations (e.g. cabinets on
+  workbenches). 39 of the 62 objects that cross the lidar plane are confirmed by the lidar
+  (`evaluate.py --objects`). CLIP text queries (`query_objects.py`) pick the right kind of
+  object for 4 of 6 queries.
+- Problems: objects are over-split (bin x 15), some labels are wrong (tool cabinets as "bunk
+  bed"), small objects are weak, and there is no ground truth yet.
+- `.venv-dovsg` set up on the OMEN laptop (torch 2.15 cu132); setup steps are under
+  [Scene graph](#scene-graph-multi_sgperceptionscene_graphpy). The checkpoints (11 GB) are in
+  `third_party/DovSG/checkpoints`, git-ignored.
+- Report and poster notes updated: [docs/interim-results.md](docs/interim-results.md),
+  [docs/poster-notes.md](docs/poster-notes.md).
+- **Pick up here:**
+  1. Ground truth for E0: list the room's objects with positions (from the lidar map or tape),
+     then compute precision, recall and position error against `objects.csv`.
+  2. Merge same-class objects whose footprints overlap, to fix over-splitting.
+  3. Better depth (UniDepth or Metric3D v2; drop depth behind lidar walls).
 
 **Dec 3, 2026: lidar pose correction, TSDF fusion, DovSG export, first measured results**
 - Ran the point cloud on real data (`room_run1`, ViT-L depth). With wheel odometry the walls
@@ -22,8 +45,8 @@ Newest first. Each entry says what changed and where to pick up.
   the "fans" of wrong depth behind objects), and the export of a run in DovSG's input format.
 - New `multi_sg.cloud.evaluate`: scores clouds against the lidar map at lidar height. Results:
   median error 24.0 cm (odometry) -> 10.0 cm (corrected poses) -> 6.4 cm (+ TSDF); the TSDF
-  cloud covers only 11% of the walls. Write-up: [docs/interim-results-2026-12-03.md](docs/interim-results-2026-12-03.md),
-  poster notes: [docs/poster-notes-2026-12-03.md](docs/poster-notes-2026-12-03.md).
+  cloud covers only 11% of the walls. Write-up: [docs/interim-results.md](docs/interim-results.md),
+  poster notes: [docs/poster-notes.md](docs/poster-notes.md).
 - **Pick up here:** (1) copy the DovSG export to CAEN and run the four scene-graph steps
   ([Scene graph on CAEN](#scene-graph-on-caen)); (2) improve depth: drop depth points behind
   lidar walls, allow walls beyond 3 m in the TSDF, try UniDepth / Metric3D v2, and score each
@@ -45,9 +68,11 @@ Newest first. Each entry says what changed and where to pick up.
 | TSDF fusion (Open3D) + DovSG outlier filter | done (Dec 3), sparse: 11% wall coverage | `multi_sg/cloud/fuse.py` |
 | Cloud accuracy vs the lidar map | done (Dec 3) | `multi_sg/cloud/evaluate.py` |
 | Object detection, masks and CLIP features (single image / live) | done | `multi_sg/perception/` |
-| Export runs in DovSG's input format | done (Dec 3), not yet run through DovSG | `multi_sg/cloud/fuse.py --dovsg` |
-| Objects fused across frames into 3D instances | **to do** | |
-| Scene graph (objects + `on` / `inside` / `belongs`) | **to do** | |
+| Export runs in DovSG's input format | done (Dec 3) | `multi_sg/cloud/fuse.py --dovsg` |
+| Objects fused across frames into 3D instances | done (Dec 5), over-split | `multi_sg/perception/scene_graph.py` |
+| Scene graph (objects + `on` / `inside` / `belongs`) | done (Dec 5): 81 objects, 11 relations | `multi_sg/perception/scene_graph.py` |
+| Text query -> object (CLIP) | done (Dec 5): 4 of 6 queries right | `multi_sg/perception/query_objects.py` |
+| Ground truth for objects (E0 precision/recall) | **to do** | |
 | Updating the graph when the room changes | **to do** | |
 
 ## Repository layout
@@ -63,6 +88,7 @@ MultiSG/
 │   ├── setup-rgbd.ps1              the same for Windows / CAEN lab PCs
 │   ├── setup-dovsg-caen.ps1        DovSG fingerprinting environment on a CAEN PC
 │   └── greatlakes-cloud.sbatch     Great Lakes GPU job: depth + calibration + point cloud
+├── experiments/LOG.md              append-only log of every experiment (commands, numbers)
 ├── src/multi_sg/                   all our code, one Python package
 │   ├── paths.py                    repo locations (config/, work/, outputs/, DovSG), defined once
 │   ├── data.py                     loads a recorded run: photos, odom poses, lidar, transforms
@@ -90,12 +116,14 @@ MultiSG/
 │   └── perception/                 objects, with DovSG (runs in .venv-dovsg)
 │       ├── fingerprint_image.py    one image -> labels, boxes, masks, CLIP features
 │       ├── live_fingerprint.py     the same on the live MBot stream
-│       └── view_fingerprints.py    shows every detected segment in a saved result
+│       ├── view_fingerprints.py    shows every detected segment in a saved result
+│       ├── scene_graph.py          DovSG memory pipeline on an exported run -> objects + scene graph
+│       └── query_objects.py        text query -> objects, by CLIP similarity
 ├── tests/synth_cloud_test.py       synthetic room check for multi_sg.cloud (no GPU needed)
 ├── docs/
 │   ├── handoff-point-cloud.md      notes for running the point cloud on another machine (Dec 2)
-│   ├── interim-results-2026-12-03.md   one-page results report (Dec 3)
-│   └── poster-notes-2026-12-03.md      what to present on the poster (Dec 3)
+│   ├── interim-results.md          one-page results report (updated Dec 5)
+│   └── poster-notes.md             what to present on the poster (updated Dec 5)
 ├── third_party/DovSG/              git submodule, pinned, not modified
 ├── pyproject.toml, uv.lock         depth pipeline dependencies
 └── .python-version                 3.12
@@ -524,11 +552,65 @@ lists each DovSG stage, with the matching function in
 | # | Stage | DovSG code | What we have | What's left |
 |---|---|---|---|---|
 | 1 | RGB-D + camera pose per frame | `ViewDataset` (`memory/view_dataset.py`) | export done: `multi_sg.cloud.fuse --dovsg` (lidar-corrected poses) | Run it through DovSG on CAEN (below) |
-| 2 | 2D perception on every frame | `get_semantic_memory` | `fingerprint_image.py` runs the same code on one image | Run on all exported frames. Check speed: about 2 s/frame, so subsample. |
-| 3 | Fuse detections into 3D objects | `get_instances` (`memory/instances/`) | nothing yet | Run it and tune voxel size and merge thresholds for our depth noise |
-| 4 | Build the scene graph | `get_instance_scene_graph` (`memory/scene_graph/`) | nothing yet | Run it. The root node is `floor`, and edges are `on` / `inside` / `belongs`. |
+| 2 | 2D perception on every frame | `get_semantic_memory` | done (Dec 5), `perception/scene_graph.py`, 5.7 s/frame on the OMEN laptop | |
+| 3 | Fuse detections into 3D objects | `get_instances` (`memory/instances/`) | done (Dec 5) | Tune merging: objects are over-split |
+| 4 | Build the scene graph | `get_instance_scene_graph` (`memory/scene_graph/`) | done (Dec 5) | Ground truth to score it |
 | 5 | Update when the room changes | `update_scene`, `find_need_to_delete_indexes` | nothing yet | Needs relocalization in an existing map (DovSG uses ACE + LightGlue) |
 | 6 | Language task planning, navigation, manipulation | `task_planning/`, `navigation/`, `manipulation/` | not planned yet | Decide what we need. Navigation may fit the MBot, but manipulation does not. |
+
+### Scene graph (multi_sg/perception/scene_graph.py)
+
+Runs DovSG's own memory pipeline on the export from `multi_sg.cloud.fuse --dovsg`, in the
+order `dovsg/controller.py` does: `ViewDataset` -> semantic memory (RAM tags, Grounding DINO
+boxes, SAM 2 masks, CLIP features) -> `InstanceProcess` (merge detections across frames,
+DovSG Eq. 6) -> `SceneGraphProcesser` (`on` / `inside` / `belong` relations, rooted at the
+floor). `Controller` itself is not used, because it also imports the robot, ACE, LightGlue and
+GPT task-planning code. DovSG's files are not modified.
+
+```bash
+.venv-dovsg/bin/python src/multi_sg/perception/scene_graph.py --export outputs/room_run1_dovsg --out outputs/room_run1_scene_graph
+.venv-dovsg/bin/python src/multi_sg/perception/query_objects.py outputs/room_run1_scene_graph "office chair" "black tool cabinet"
+```
+
+It writes `objects.csv`, `scene_graph.json`, `scene_graph.png`, `objects_topdown.png` and
+`objects.ply` (objects coloured, the rest grey), plus DovSG's per-frame detections in
+`memory/`. The detections are cached per frame, so a stopped run resumes. `query_objects.py`
+ranks objects by CLIP similarity to a text query and writes `queries.csv`.
+
+It runs on an 8 GB GPU with two workarounds, both in our script:
+- **RAM runs on the CPU**, because the four models together need more than 8 GB. Detection
+  takes about 5.7 s per frame on the OMEN laptop.
+- **A SciPy stand-in for `pytorch3d.ops.box3d_overlap`**, the one pytorch3d function DovSG
+  uses. pytorch3d needs a CUDA toolkit to build. The stand-in computes the same exact
+  oriented-box overlap (checked on boxes with known overlap).
+
+`--resolution` is 0.02 m (DovSG uses 0.01 m with sensor depth; ours is noisier).
+`--add-classes` adds labels Grounding DINO always looks for. The default list covers this
+lab: chair, table, desk, cabinet, tool cabinet, box, storage bin, trash can, laptop,
+monitor, shelf, cart.
+
+**Setting up `.venv-dovsg` on an RTX 50xx GPU (e.g. the OMEN laptop, CUDA driver 13.2).** The
+PyTorch 2.3.1 build in [Environment](#2-environment) does not support these GPUs. What worked
+on Dec 4:
+
+```bash
+uv venv --python 3.11 .venv-dovsg && source .venv-dovsg/bin/activate
+export UV_NO_CONFIG=1 SAM2_BUILD_CUDA=0      # ignore the repo's PyTorch-only index; no CUDA build
+uv pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cu132
+cd third_party/DovSG/third_party
+uv pip install -r recognize-anything/requirements.txt
+uv pip uninstall kernels                     # breaks every package build with this huggingface_hub
+uv pip install setuptools wheel
+for p in segment-anything-2 GroundingDINO recognize-anything; do uv pip install --no-build-isolation --no-deps -e $p; done
+uv pip install numpy==1.26.4 supervision==0.14.0 open_clip_torch==2.31.0 transformers==4.50.3 \
+    hydra-core iopath fairscale timm addict yapf pycocotools open3d scipy matplotlib \
+    opencv-python tqdm faiss-cpu scikit-learn networkx alphashape shapely
+cd ../../..
+```
+
+Then download the checkpoints as in [Checkpoints](#3-checkpoints) (11 GB; RAM is in the
+`xinyu1205/recognize_anything_model` repo). Check that `groundingdino`, `sam2` and `ram`
+import from outside their folders; if one doesn't, reinstall it with the `-e` line.
 
 ### Scene graph on CAEN
 

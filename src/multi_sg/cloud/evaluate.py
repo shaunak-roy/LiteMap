@@ -9,10 +9,16 @@ the reference is the lidar map at lidar height, and each cloud is sliced at the 
 Caveats: this checks only the slice at lidar height, not the full 3D shape; and depth was
 calibrated per frame on lidar anchors, so the two are not fully independent.
 
+With --objects <scene graph dir> (multi_sg/perception/scene_graph.py output), also checks each
+scene-graph object against the lidar: an object that reaches the lidar plane (has points in
+the slice) is "confirmed" if any of those points lies within --tol of a lidar wall cell.
+Objects entirely above or below the plane cannot be checked this way.
+
 Writes to --out:
     reference.png    the reference map (lidar + refined poses)
     comparison.png   reference vs each cloud's slice, coloured by error, plus error curves
     metrics.json
+    objects_lidar.csv  (with --objects) per object: points in the slice, distance, confirmed
 
   python3 -m multi_sg.cloud.evaluate --run work/data/room_run1/room_run1 \\
       --poses outputs/room_run1_slam/poses.csv \\
@@ -23,6 +29,7 @@ Writes to --out:
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -80,7 +87,8 @@ def main():
     ap.add_argument("--run", default=str(DEFAULT_RUN))
     ap.add_argument("--mount", default=str(DEFAULT_MOUNT))
     ap.add_argument("--poses", required=True, help="refined poses.csv for the reference map")
-    ap.add_argument("--cloud", action="append", required=True, metavar="NAME=PLY")
+    ap.add_argument("--cloud", action="append", default=[], metavar="NAME=PLY")
+    ap.add_argument("--objects", default=None, help="scene_graph.py output folder")
     ap.add_argument("--out", required=True)
     ap.add_argument("--res", type=float, default=0.02, help="grid cell, m")
     ap.add_argument("--band", type=float, default=0.05, help="slice half-height around lidar z, m")
@@ -104,6 +112,10 @@ def main():
         xyz = read_ply(path)
         clouds[name] = xyz[np.abs(xyz[:, 2] - lidar_z) < a.band, :2]
 
+    objs = {}
+    if a.objects:
+        with np.load(Path(a.objects) / "objects_points.npz") as z:
+            objs = {k: z[k] for k in z.files}
     allxy = np.vstack([lidar] + list(clouds.values()) + [run.xyyaw[:, :2]])
     lo, hi = np.percentile(allxy, 0.2, 0) - 0.3, np.percentile(allxy, 99.8, 0) + 0.3
     g = Grid(lo, hi, a.res)
@@ -128,7 +140,26 @@ def main():
             within_15cm_frac=float(np.mean(d <= 0.15)),
             completeness_frac=float(np.mean(comp <= a.tol)),
         )
+    if objs:
+        orows = []
+        for oid, p in objs.items():
+            band = p[np.abs(p[:, 2] - lidar_z) < a.band, :2]
+            d = g.dist_to(ref, band) if len(band) else np.array([np.inf])
+            orows.append(dict(id=oid, slice_points=len(band),
+                              min_dist_m=round(float(d.min()), 3) if len(band) else "",
+                              confirmed=int(len(band) > 0 and d.min() <= a.tol)))
+        with open(out / "objects_lidar.csv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(orows[0]))
+            w.writeheader()
+            w.writerows(orows)
+        checkable = [r for r in orows if r["slice_points"] > 0]
+        metrics["objects"] = dict(total=len(orows), reach_lidar_plane=len(checkable),
+                                  confirmed=sum(r["confirmed"] for r in checkable))
+        print(f"objects: {len(orows)} total, {len(checkable)} reach the lidar plane, "
+              f"{metrics['objects']['confirmed']} confirmed by lidar (within {100 * a.tol:.0f} cm)")
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
+    if not clouds:
+        return
 
     ext = [lo[0], hi[0], lo[1], hi[1]]
     # ---- reference figure

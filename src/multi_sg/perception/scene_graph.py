@@ -15,7 +15,7 @@ LightGlue and GPT task-planning code, none of which this needs.
                                 "inside", or "belong" (parts)
 
 Two changes for an 8 GB GPU / no CUDA toolkit, neither touches DovSG's files:
-  - RAM (tagging) runs on the CPU: the four models don't fit in 8 GB together.
+  - RAM (tagging) runs on the CPU (--ram-device): the four models don't fit in 8 GB together.
   - Grounding DINO uses its pure-PyTorch deformable attention if its CUDA op isn't built.
 
 Step 2 is cached per frame in <out>/memory/semantic_memory/, so a stopped run resumes.
@@ -111,17 +111,17 @@ def install_pytorch3d_stand_in():
     sys.modules.update({"pytorch3d": pkg, "pytorch3d.ops": ops})
 
 
-class RamOnCpu:
-    """Stands in for DovSG's tagging model: same generate_tag call, run on the CPU."""
+class RamOn:
+    """Stands in for DovSG's tagging model: same generate_tag call, on another device."""
 
-    def __init__(self, model):
-        self.model = model.to("cpu")
+    def __init__(self, model, device):
+        self.model, self.device = model.to(device), device
 
     def generate_tag(self, image):
-        return self.model.generate_tag(image.to("cpu"))
+        return self.model.generate_tag(image.to(self.device))
 
 
-def semantic_memory_step(view_dataset, memory_dir, add_classes, device):
+def semantic_memory_step(view_dataset, memory_dir, add_classes, device, ram_device):
     sem_dir, vis_dir = memory_dir / "semantic_memory", memory_dir / "visualization"
     sem_dir.mkdir(parents=True, exist_ok=True)
     vis_dir.mkdir(exist_ok=True)
@@ -135,7 +135,8 @@ def semantic_memory_step(view_dataset, memory_dir, add_classes, device):
     from dovsg.memory.ram_groundingdino_sam2_clip_semantic_memory import RamGroundingDinoSAM2ClipDataset
     sm = RamGroundingDinoSAM2ClipDataset(box_threshold=0.2, text_threshold=0.2,
                                          nms_threshold=0.5, device=device)
-    sm.tagging_model = RamOnCpu(sm.tagging_model)
+    if ram_device != device:
+        sm.tagging_model = RamOn(sm.tagging_model, ram_device)
     torch.cuda.empty_cache()
     sm.add_classes = list(add_classes)       # DovSG ships its own lab's list; use ours
     with torch.no_grad():
@@ -268,6 +269,8 @@ def main():
     ap.add_argument("--drop-classes", nargs="*", default=DROP_CLASSES,
                     help="classes removed after merging (structure and parts)")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--ram-device", default="cpu",
+                    help="device for RAM tagging: cpu fits an 8 GB GPU; use cuda on 16 GB (e.g. CAEN)")
     a = ap.parse_args()
     export, out = Path(a.export).resolve(), Path(a.out).resolve()
     memory_dir = out / "memory"
@@ -278,7 +281,7 @@ def main():
                                nb_neighbors=35, std_ratio=1.5)
     print(f"view dataset: {len(view_dataset.names)} frames")
 
-    semantic_memory_step(view_dataset, memory_dir, a.add_classes, a.device)
+    semantic_memory_step(view_dataset, memory_dir, a.add_classes, a.device, a.ram_device)
 
     try:
         import pytorch3d.ops  # noqa: F401

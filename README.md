@@ -29,6 +29,11 @@ Newest first. Each entry says what changed and where to pick up. Every number is
   `third_party/DovSG/checkpoints`, git-ignored.
 - Report and poster notes updated: [docs/interim-results.md](docs/interim-results.md),
   [docs/poster-notes.md](docs/poster-notes.md).
+- Poster: `python3 poster/build_poster.py` writes `poster/poster.pdf` (48 x 36 in, one page) and
+  `poster/preview.png`. Every number is read from `outputs/`, so rerunning it after new results
+  updates the poster. The PDF and figures are not in git (images and large files stay out).
+- `scene_graph.py --ram-device cuda` runs RAM on the GPU on a 16 GB card (CAEN); see
+  [Scene graph on CAEN](#scene-graph-on-caen).
 - **Pick up here:**
   1. Ground truth for E0: list the room's objects with positions (from the lidar map or tape),
      then compute precision, recall and position error against `objects.csv`.
@@ -89,6 +94,7 @@ MultiSG/
 │   ├── setup-dovsg-caen.ps1        DovSG fingerprinting environment on a CAEN PC
 │   └── greatlakes-cloud.sbatch     Great Lakes GPU job: depth + calibration + point cloud
 ├── experiments/LOG.md              append-only log of every experiment (commands, numbers)
+├── poster/build_poster.py          builds the 48x36 in poster (poster.html/.pdf) from outputs/
 ├── src/multi_sg/                   all our code, one Python package
 │   ├── paths.py                    repo locations (config/, work/, outputs/, DovSG), defined once
 │   ├── data.py                     loads a recorded run: photos, odom poses, lidar, transforms
@@ -614,27 +620,25 @@ import from outside their folders; if one doesn't, reinstall it with the `-e` li
 
 ### Scene graph on CAEN
 
-The export exists (Dec 3) but has not been run through DovSG yet. On the CAEN machine
-(DovSG environment from `roy_files`):
+The scene graph already runs on the OMEN laptop (Dec 5). CAEN's 16 GB GPU is useful for running
+RAM on the GPU (faster) and for trying settings that need more memory. On a CAEN Windows PC:
 
-1. Copy `outputs/room_run1_dovsg/` (1.6 GB) to `third_party/DovSG/data_example/room_run1/`.
-   DovSG reads scenes from `data_example/<tags>/`.
-2. From `third_party/DovSG`, run the four memory steps only. `demo.py` also opens a viewer and
-   calls a language model for task planning, so use:
+1. Clone and check out `test`, then run `powershell -ExecutionPolicy Bypass -File
+   scripts\setup-dovsg-caen.ps1`. It builds `.venv-dovsg` and caches the 11 GB of checkpoints
+   on `N:`. Then install the scene-graph extras into that environment:
+   `.venv-dovsg\Scripts\python -m pip install faiss-cpu scikit-learn networkx alphashape shapely`.
+2. Copy the data from the OMEN laptop (not in git): `outputs/room_run1_dovsg/` (1.6 GB) and,
+   to skip the 40-minute detection step, `outputs/room_run1_scene_graph/memory/semantic_memory/`
+   (2.2 GB).
+3. Run it (RAM on the GPU):
 
-   ```python
-   from dovsg.controller import Controller
-   c = Controller(step=0, tags="room_run1", interval=1, resolution=0.01,
-                  occ_avoid_radius=0.2, save_memory=True, debug=False)
-   c.get_view_dataset()          # our frames, poses, masks
-   c.get_semantic_memory()       # RAM + Grounding DINO + SAM 2 + CLIP per frame
-   c.get_instances()             # merge detections across frames
-   c.get_instance_scene_graph()  # relations -> scene graph
+   ```
+   .venv-dovsg\Scripts\python src\multi_sg\perception\scene_graph.py --export outputs\room_run1_dovsg --out outputs\room_run1_scene_graph --ram-device cuda
    ```
 
-3. Likely first-run fixes: `Controller()` opens a ZMQ socket for a real robot (comment it out
-   if it blocks); pass `visualize_results=False` / `is_visualize=False` without a display;
-   DovSG keeps points 0.1–1.6 m high (`min_height`), so lower it for very low objects.
+   If the detections were copied in step 2, only the 3D steps run (about 6 minutes). Grounding
+   DINO uses its pure-PyTorch path on CAEN (no compiler), and the pytorch3d stand-in is used
+   automatically.
 
 ### 1. Export a run in DovSG's format (done Dec 3: `multi_sg.cloud.fuse --dovsg`)
 

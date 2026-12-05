@@ -1,8 +1,10 @@
-"""Build the ROB 535 poster (48 x 36 in, landscape) from the results in outputs/.
-
-Every number on the poster is read from a result file here, not typed. Figures are copied into
-poster/figures/. Writes poster/poster.html, then poster/poster.pdf (print) and
-poster/preview.png with headless Chrome.
+"""Build the ROB 535 poster from the results in outputs/, in two versions:
+    poster.pdf           48 x 36 in, landscape
+    poster_portrait.pdf  36 x 48 in, portrait
+Same content in both. Every number is read from a result file, not typed. Figures are copied
+into poster/figures/. The University of Michigan logo is poster/figures/um_logo.png (cut from
+the version of the poster the team added it to); without it the header falls back to text.
+Also writes the .html for each, and preview.png / preview_portrait.png, with headless Chrome.
 
   python3 poster/build_poster.py
 """
@@ -47,6 +49,20 @@ def load():
     with open(ROOT / "work/data/room_run1/room_run1/frames.csv") as fh:
         frames = list(csv.DictReader(fh))
     return slam, ev, obj_ev, graph, objects, queries, frames
+
+
+AUTHORS = "Siddhartha Kundu &middot; Arnav Yadavili &middot; Shaunak Roy &middot; Jihao Zheng"
+
+LAYOUTS = {
+    # name: (html/pdf stem, preview stem, width px, height px, page size, main grid css, extra css)
+    "landscape": ("poster", "preview", 4608, 3456, "48in 36in",
+                  'grid-template-columns:1fr 1fr 1fr 1fr; grid-template-rows:auto 1fr; '
+                  'grid-template-areas:"intro poses objects graph" "built cloud cloud side";', ""),
+    "portrait": ("poster_portrait", "preview_portrait", 3456, 4608, "36in 48in",
+                 'grid-template-columns:1fr 1fr 1fr; grid-template-rows:auto auto 1fr; '
+                 'grid-template-areas:"intro poses objects" "cloud cloud cloud" "built graph side";',
+                 ".tsdf {{ display:none; }}"),   # frees the room the scene-graph column needs
+}
 
 
 def main():
@@ -100,20 +116,24 @@ def main():
         conf_pct=f"{100 * obj_ev['confirmed'] / obj_ev['reach_lidar_plane']:.0f}",
         q_rows=q_rows, q_ok=q_ok, q_n=len(queries),
     )
-    (P / "poster.html").write_text(TEMPLATE.format(**d))
-    print(f"wrote {P / 'poster.html'}")
-
+    d["authors"] = AUTHORS
+    d["logo"] = ('<img class="logo" src="figures/um_logo.png" alt="University of Michigan">'
+                 if (FIG / "um_logo.png").exists() else
+                 '<div class="um"><div class="u">UNIVERSITY OF MICHIGAN</div></div>')
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
-    if chrome:
-        url = (P / "poster.html").as_uri()
+    for name, (stem, prev, W, H, page, grid, extra) in LAYOUTS.items():
+        page_html = P / f"{stem}.html"
+        page_html.write_text(TEMPLATE.format(W=W, H=H, page=page, grid=grid, **d).replace("/*EXTRA*/", extra.replace("{{", "{").replace("}}", "}")))
+        if not chrome:
+            print(f"wrote {page_html}; no Chrome found: print it to PDF at {page}")
+            continue
+        url = page_html.as_uri()
         common = [chrome, "--headless", "--disable-gpu", "--hide-scrollbars", "--virtual-time-budget=15000"]
-        subprocess.run(common + ["--no-pdf-header-footer", f"--print-to-pdf={P / 'poster.pdf'}", url],
+        subprocess.run(common + ["--no-pdf-header-footer", f"--print-to-pdf={P / (stem + '.pdf')}", url],
                        check=True, capture_output=True)
-        subprocess.run(common + ["--window-size=4608,3456", f"--screenshot={P / 'preview.png'}", url],
+        subprocess.run(common + [f"--window-size={W},{H}", f"--screenshot={P / (prev + '.png')}", url],
                        check=True, capture_output=True)
-        print(f"wrote {P / 'poster.pdf'} and {P / 'preview.png'}")
-    else:
-        print("no Chrome found: open poster.html in a browser and print to PDF at 48 x 36 in")
+        print(f"{name}: wrote {P / (stem + '.pdf')} ({page}) and {P / (prev + '.png')}")
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -121,13 +141,13 @@ TEMPLATE = """<!DOCTYPE html>
 <title>Seen Through - ROB 535 poster</title>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-@page {{ size: 48in 36in; margin: 0; }}
+@page {{ size: {page}; margin: 0; }}
 :root {{ --blue:#00274C; --maize:#FFCB05; --ink:#1b1f24; --mute:#55606b; --rule:#d5dbe1; --pale:#f3f5f8; }}
 * {{ box-sizing:border-box; }}
-html, body {{ margin:0; width:4608px; height:3456px; }}
+html, body {{ margin:0; width:{W}px; height:{H}px; }}
 body {{ font-family:"Source Sans 3","DejaVu Sans",sans-serif; color:var(--ink); font-size:30px; line-height:1.34;
        background:#fff; display:flex; flex-direction:column; }}
-header {{ background:var(--blue); color:#fff; display:grid; grid-template-columns:900px 1fr 900px; align-items:center;
+header {{ background:var(--blue); color:#fff; display:grid; grid-template-columns:auto 1fr auto; gap:60px; align-items:center;
           padding:40px 80px 44px; border-bottom:22px solid var(--maize); }}
 .um {{ line-height:1.05; }}
 .um .u {{ font-weight:800; font-size:58px; letter-spacing:.06em; color:var(--maize); }}
@@ -136,7 +156,8 @@ header {{ background:var(--blue); color:#fff; display:grid; grid-template-column
 .title h1 {{ margin:0; font-size:112px; line-height:1.02; font-weight:800; }}
 .title .sub {{ font-size:52px; color:var(--maize); margin-top:14px; font-weight:600; }}
 .title .auth {{ font-size:42px; margin-top:16px; }}
-.course {{ text-align:right; font-size:42px; line-height:1.3; }}
+.course {{ text-align:right; font-size:42px; line-height:1.3; border-left:6px solid var(--maize); padding-left:50px; }}
+.logo {{ height:300px; border:0; border-radius:0; width:auto; padding-right:60px; border-right:6px solid var(--maize); }}
 .course b {{ color:var(--maize); font-size:50px; }}
 .pipe {{ display:flex; align-items:stretch; gap:0; padding:34px 80px 10px; }}
 .step {{ flex:1; border-radius:18px; padding:20px 24px; font-size:30px; line-height:1.25; display:flex; flex-direction:column; justify-content:center; }}
@@ -145,8 +166,7 @@ header {{ background:var(--blue); color:#fff; display:grid; grid-template-column
 .ours {{ background:var(--maize); }} .dov {{ background:var(--blue); color:#fff; }} .ext {{ background:#e3e7ec; }}
 .legend {{ padding:6px 80px 0; font-size:28px; color:var(--mute); }}
 .legend span {{ display:inline-block; width:30px; height:22px; border-radius:5px; vertical-align:-3px; margin:0 8px 0 28px; }}
-main {{ flex:1; display:grid; grid-template-columns:1fr 1fr 1fr 1fr; grid-template-rows:auto 1fr;
-        grid-template-areas:"intro poses objects graph" "intro cloud cloud side"; gap:30px 56px; padding:24px 80px 20px; min-height:0; }}
+main {{ flex:1; display:grid; {grid} gap:30px 56px; padding:24px 80px 20px; min-height:0; }}
 section {{ min-width:0; }}
 h2 {{ font-size:50px; color:var(--blue); margin:0 0 16px; padding-bottom:8px; border-bottom:6px solid var(--maize); line-height:1.1; }}
 h3 {{ font-size:36px; color:var(--blue); margin:26px 0 8px; }}
@@ -175,16 +195,17 @@ tr:last-child td {{ font-weight:700; }}
 .refs ol {{ padding-left:30px; margin:0; }}
 footer {{ background:var(--blue); color:#fff; font-size:24px; line-height:1.35; padding:14px 80px; display:grid; grid-template-columns:1fr auto; gap:40px; }}
 footer b {{ color:var(--maize); }}
+/*EXTRA*/
 </style></head><body>
 
 <header>
-  <div class="um"><div class="u">UNIVERSITY OF MICHIGAN</div><div class="e">Michigan Engineering</div></div>
+  {logo}
   <div class="title">
-    <h1>Seen Through: Open-Vocabulary Scene-Graph Memory on a Low-Cost Robot</h1>
+    <h1>Seen Through: Open-Vocabulary Scene-Graph<br>Memory on a Low-Cost Robot</h1>
     <div class="sub">Rebuilding DovSG from a 2D lidar and one camera, with no depth sensor</div>
-    <div class="auth">Siddhartha Kundu &middot; Arnav Yadavili &middot; Shaunak Roy</div>
+    <div class="auth">{authors}</div>
   </div>
-  <div class="course"><b>ROB 535</b><br>Self-Driving Cars<br>Fall 2026</div>
+  <div class="course"><b>ROB 535</b><br>Self-Driving Cars<br><b style="font-size:44px;color:#fff">Michigan Engineering</b><br>Fall 2026</div>
 </header>
 
 <div class="pipe">
@@ -220,7 +241,10 @@ footer b {{ color:var(--maize); }}
     <li>Perception offline on one 8 GB laptop GPU</li>
   </ul>
 
-  <h2 style="margin-top:34px">What we built</h2>
+</section>
+
+<section style="grid-area:built">
+  <h2>What we built</h2>
   <h3>Metric depth from one photo</h3>
   <p>Depth Anything V2 [2] gets shapes right but the scale wrong from this low viewpoint. Each frame is
   corrected by a monotone piecewise-linear fit in log depth, anchored on lidar returns projected into the
@@ -288,8 +312,8 @@ footer b {{ color:var(--maize); }}
       </table>
       <p>Median error falls from <b>{med_o}</b> to <b>{med_r}</b> with lidar poses, and to <b>{med_t}</b> with
       fusion. Fusion keeps only surfaces several frames agree on: more accurate, but fewer walls covered.</p>
-      <img src="figures/cloud_tsdf.png" alt="Fused cloud from above">
-      <p class="cap">The fused cloud from above (left) and against the lidar (right, red).</p>
+      <div class="tsdf"><img src="figures/cloud_tsdf.png" alt="Fused cloud from above">
+      <p class="cap">The fused cloud from above (left) and against the lidar (right, red).</p></div>
     </div>
   </div>
 </section>

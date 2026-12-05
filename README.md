@@ -127,7 +127,8 @@ MultiSG/
 │       └── query_objects.py        text query -> objects, by CLIP similarity
 ├── tests/synth_cloud_test.py       synthetic room check for multi_sg.cloud (no GPU needed)
 ├── docs/
-│   ├── handoff-point-cloud.md      notes for running the point cloud on another machine (Dec 2)
+│   ├── handoff.md                  start here in a new session: pipeline, data to copy, next steps (Dec 5)
+│   ├── handoff-point-cloud.md      notes for running the point cloud on another machine (Dec 2, done)
 │   ├── interim-results.md          one-page results report (updated Dec 5)
 │   └── poster-notes.md             what to present on the poster (updated Dec 5)
 ├── third_party/DovSG/              git submodule, pinned, not modified

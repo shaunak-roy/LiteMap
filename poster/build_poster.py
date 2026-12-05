@@ -20,13 +20,13 @@ P = ROOT / "poster"
 FIG = P / "figures"
 
 FIGURES = {
-    "photo.jpg": OUT / "room_run1_dovsg/rgb/000000.jpg",
+    "photo.jpg": OUT / "room_run1_dovsg/rgb/000060.jpg",
     "poses.png": OUT / "room_run1_slam/compare.png",
     "cloud_eval.png": OUT / "room_run1_vitl/eval/comparison.png",
     "cloud_tsdf.png": OUT / "room_run1_vitl/cloud_tsdf/topdown.png",
     "objects.png": OUT / "room_run1_scene_graph/objects_topdown.png",
-    "det_a.jpg": OUT / "room_run1_scene_graph/memory/visualization/000000.jpg",
-    "det_b.jpg": OUT / "room_run1_scene_graph/memory/visualization/000090.jpg",
+    "det_a.jpg": OUT / "room_run1_scene_graph/memory/visualization/000090.jpg",
+    "det_b.jpg": OUT / "room_run1_scene_graph/memory/visualization/000150.jpg",
 }
 
 # our judgement of which object classes count as a correct top-1 answer for each query
@@ -210,7 +210,7 @@ footer b {{ color:var(--maize); }}
   accurate is it?</div>
 
   <h2 style="margin-top:34px">Platform and data</h2>
-  <img src="figures/photo.jpg" alt="Camera view from the MBot" style="height:520px;object-fit:cover;object-position:50% 40%">
+  <img src="figures/photo.jpg" alt="Camera view from the MBot" style="height:520px;object-fit:cover;object-position:50% 30%">
   <p class="cap">The robot's view: 7 cm above the floor, where depth networks trained on human-height images
   are least reliable.</p>
   <ul>
@@ -268,7 +268,7 @@ footer b {{ color:var(--maize); }}
   <p class="cap">Everything not listed is &ldquo;on&rdquo; the floor. Structure and part classes (wheel, tire,
   ceiling, pillar, beam) are dropped, as DovSG drops floor, wall and door.</p>
   <div class="two">
-    <img src="figures/det_a.jpg" alt="Detections in frame 0"><img src="figures/det_b.jpg" alt="Detections in frame 90">
+    <img src="figures/det_a.jpg" alt="Detections in frame 90"><img src="figures/det_b.jpg" alt="Detections in frame 150">
   </div>
   <p class="cap">DovSG perception on two frames: RAM tags, Grounding DINO boxes, SAM 2 masks.</p>
 </section>

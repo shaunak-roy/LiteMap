@@ -1,0 +1,140 @@
+id,cls,x,y,size_x,size_y,yaw_deg,on,seen,note,verdict,pred_id,pred_cls
+p_1,apriltag,0.340,0.010,0,0,0,floor,yes,close: AprilTag vs QR code,wrong_class,qr code_2,qr code
+p_2,basketball,-1.680,-1.180,0,0,0,floor,yes,,correct,basketball_2,basketball
+p_3,bottle,-1.300,1.000,0,0,0,floor,yes,of container_13,duplicate,bottle_6,bottle
+p_4,bottle,-1.230,0.890,0,0,0,floor,yes,of container_13,duplicate,container_10,container
+p_5,bottle,-1.270,0.970,0,0,0,floor,yes,hand sanitizer,wrong_class,container_13,container
+p_6,box,-1.500,3.100,0,0,0,floor,yes,of box_52,duplicate,box_47,box
+p_7,box,-1.500,3.440,0,0,0,floor,yes,storage crates on a cart outside the maze,correct,box_52,box
+p_8,box,-1.510,3.300,0,0,0,floor,yes,of box_52,duplicate,box_58,box
+p_9,bucket,-2.150,0.200,0,0,0,floor,yes,of bin_458,duplicate,bin_436,bin
+p_10,bucket,-2.310,0.190,0,0,0,floor,yes,close: bucket vs bin,wrong_class,bin_458,bin
+p_11,chair,0.540,0.180,0,0,0,floor,yes,of chair_108,duplicate,chair_106,chair
+p_12,chair,0.620,0.190,0,0,0,floor,yes,grey office chair outside the maze,correct,chair_108,chair
+p_13,chair,1.220,1.740,0,0,0,floor,yes,grey office chair outside the maze,correct,chair_149,chair
+p_14,chair,-1.020,-2.440,0,0,0,floor,yes,of chair_38,duplicate,chair_18,chair
+p_15,chair,-1.170,-2.500,0,0,0,floor,yes,of chair_38,duplicate,chair_37,chair
+p_16,chair,-1.190,-2.590,0,0,0,floor,yes,black mesh chair outside the maze,correct,chair_38,chair
+p_17,chair,-1.200,-2.670,0,0,0,floor,yes,of chair_38,duplicate,chair_43,chair
+p_18,chair,-3.030,-0.630,0,0,0,floor,yes,white office chair outside the maze,correct,chair_67,chair
+p_19,chair,-3.390,0.130,0,0,0,floor,yes,of chair_90,duplicate,chair_79,chair
+p_20,chair,-3.300,0.090,0,0,0,floor,yes,of chair_90,duplicate,chair_80,chair
+p_21,chair,-3.500,0.070,0,0,0,floor,yes,white office chair outside the maze,correct,chair_90,chair
+p_22,chair,-2.930,-0.650,0,0,0,floor,yes,of chair_67,duplicate,trash can_13,trash can
+p_23,checkerboard,-2.230,-1.370,0,0,0,floor,yes,calibration board on a maze wall,correct,chessboard_6,chessboard
+p_24,floor,0.210,0.020,0,0,0,floor,yes,floor patch,not_real,table_49,table
+p_25,helmet,-0.340,2.540,0,0,0,floor,yes,of helmet_8,duplicate,cart_7,cart
+p_26,helmet,-0.520,2.530,0,0,0,floor,yes,of helmet_8,duplicate,helmet_14,helmet
+p_27,helmet,-0.360,2.550,0,0,0,floor,yes,,correct,helmet_8,helmet
+p_28,hose reel,-1.520,3.980,0,0,0,floor,yes,on the room wall,wrong_class,equipment_14,equipment
+p_29,ladder,-1.180,4.100,0,0,0,floor,yes,outside the maze,wrong_class,bin_376,bin
+p_30,maze wall,-1.470,-0.550,0,0,0,floor,yes,maze panel or post,wrong_class,appliance_1,appliance
+p_31,maze wall,-0.060,-0.950,0,0,0,floor,yes,maze panel or post,correct,barricade_10,barricade
+p_32,maze wall,0.210,-0.470,0,0,0,floor,yes,maze panel or post,correct,barricade_8,barricade
+p_33,maze wall,-2.920,0.760,0,0,0,floor,yes,maze panel or post,correct,barrier_105,barrier
+p_34,maze wall,-2.410,1.400,0,0,0,floor,yes,maze panel or post,correct,barrier_113,barrier
+p_35,maze wall,-0.580,-1.670,0,0,0,floor,yes,maze panel or post,correct,barrier_13,barrier
+p_36,maze wall,0.430,0.130,0,0,0,floor,yes,maze panel or post,correct,barrier_134,barrier
+p_37,maze wall,0.200,-0.350,0,0,0,floor,yes,maze panel or post,correct,barrier_144,barrier
+p_38,maze wall,-1.180,-0.660,0,0,0,floor,yes,maze panel or post,correct,barrier_158,barrier
+p_39,maze wall,-1.480,-0.420,0,0,0,floor,yes,maze panel or post,correct,barrier_173,barrier
+p_40,maze wall,0.240,-0.460,0,0,0,floor,yes,maze panel or post,correct,barrier_187,barrier
+p_41,maze wall,-0.770,-1.760,0,0,0,floor,yes,maze panel or post,correct,barrier_20,barrier
+p_42,maze wall,-2.050,1.880,0,0,0,floor,yes,maze panel or post,correct,barrier_202,barrier
+p_43,maze wall,-2.810,1.070,0,0,0,floor,yes,maze panel or post,correct,barrier_209,barrier
+p_44,maze wall,-0.810,-1.890,0,0,0,floor,yes,maze panel or post,correct,barrier_22,barrier
+p_45,maze wall,-2.120,1.950,0,0,0,floor,yes,maze panel or post,correct,barrier_258,barrier
+p_46,maze wall,-0.980,3.130,0,0,0,floor,yes,maze panel or post,correct,barrier_265,barrier
+p_47,maze wall,-0.400,3.040,0,0,0,floor,yes,maze panel or post,correct,barrier_271,barrier
+p_48,maze wall,-0.270,3.150,0,0,0,floor,yes,maze panel or post,correct,barrier_293,barrier
+p_49,maze wall,-1.490,2.860,0,0,0,floor,yes,maze panel or post,correct,barrier_302,barrier
+p_50,maze wall,0.400,2.410,0,0,0,floor,yes,maze panel or post,correct,barrier_322,barrier
+p_51,maze wall,-0.420,3.070,0,0,0,floor,yes,maze panel or post,correct,barrier_331,barrier
+p_52,maze wall,0.340,2.430,0,0,0,floor,yes,maze panel or post,correct,barrier_336,barrier
+p_53,maze wall,0.470,1.730,0,0,0,floor,yes,maze panel or post,correct,barrier_358,barrier
+p_54,maze wall,0.310,1.110,0,0,0,floor,yes,maze panel or post,correct,barrier_369,barrier
+p_55,maze wall,0.340,0.970,0,0,0,floor,yes,maze panel or post,correct,barrier_388,barrier
+p_56,maze wall,-0.410,-1.350,0,0,0,floor,yes,maze panel or post,correct,barrier_401,barrier
+p_57,maze wall,-2.670,-1.000,0,0,0,floor,yes,maze panel or post,correct,barrier_50,barrier
+p_58,maze wall,-2.490,-0.620,0,0,0,floor,yes,maze panel or post,correct,barrier_51,barrier
+p_59,maze wall,-2.730,-0.730,0,0,0,floor,yes,maze panel or post,correct,barrier_58,barrier
+p_60,maze wall,-3.010,-0.500,0,0,0,floor,yes,maze panel or post,correct,barrier_85,barrier
+p_61,maze wall,-3.110,0.590,0,0,0,floor,yes,maze panel or post,correct,barrier_90,barrier
+p_62,maze wall,-3.310,-0.060,0,0,0,floor,yes,maze panel or post,correct,barrier_91,barrier
+p_63,maze wall,-2.470,1.470,0,0,0,floor,yes,maze panel or post,correct,barrier_97,barrier
+p_64,maze wall,-0.960,-0.690,0,0,0,floor,yes,maze panel or post,wrong_class,bin_118,bin
+p_65,maze wall,-2.150,1.620,0,0,0,floor,yes,maze panel or post,wrong_class,bin_123,bin
+p_66,maze wall,-3.210,-0.320,0,0,0,floor,yes,maze panel or post,wrong_class,bin_163,bin
+p_67,maze wall,-3.310,0.320,0,0,0,floor,yes,maze panel or post,wrong_class,bin_171,bin
+p_68,maze wall,-1.380,-1.260,0,0,0,floor,yes,maze panel or post,wrong_class,bin_18,bin
+p_69,maze wall,-1.990,2.170,0,0,0,floor,yes,maze panel or post,wrong_class,bin_249,bin
+p_70,maze wall,-1.660,-2.010,0,0,0,floor,yes,maze panel or post,wrong_class,bin_28,bin
+p_71,maze wall,-2.060,1.510,0,0,0,floor,yes,maze panel or post,wrong_class,bin_303,bin
+p_72,maze wall,-0.810,-0.670,0,0,0,floor,yes,maze panel or post,wrong_class,bin_36,bin
+p_73,maze wall,-0.690,3.120,0,0,0,floor,yes,maze panel or post,wrong_class,bin_373,bin
+p_74,maze wall,-0.800,3.060,0,0,0,floor,yes,maze panel or post,wrong_class,bin_382,bin
+p_75,maze wall,-1.680,2.600,0,0,0,floor,yes,maze panel or post,wrong_class,bin_385,bin
+p_76,maze wall,-0.030,0.630,0,0,0,floor,yes,maze panel or post,wrong_class,bin_407,bin
+p_77,maze wall,-0.880,0.550,0,0,0,floor,yes,maze panel or post,wrong_class,bin_420,bin
+p_78,maze wall,-3.040,0.810,0,0,0,floor,yes,maze panel or post,wrong_class,bin_442,bin
+p_79,maze wall,-1.850,-2.180,0,0,0,floor,yes,maze panel or post,wrong_class,bin_51,bin
+p_80,maze wall,-1.100,-2.050,0,0,0,floor,yes,maze panel or post,wrong_class,bin_58,bin
+p_81,maze wall,-1.650,-2.120,0,0,0,floor,yes,maze panel or post,wrong_class,bin_76,bin
+p_82,maze wall,-1.410,-2.130,0,0,0,floor,yes,maze panel or post,wrong_class,bin_78,bin
+p_83,maze wall,-2.540,-1.200,0,0,0,floor,yes,maze panel or post,wrong_class,bin_88,bin
+p_84,maze wall,-3.160,0.120,0,0,0,floor,yes,maze panel or post,wrong_class,box_2,box
+p_85,maze wall,-2.760,-0.470,0,0,0,floor,yes,maze panel or post,wrong_class,box_89,box
+p_86,maze wall,-3.200,0.050,0,0,0,floor,yes,maze panel or post,wrong_class,box_92,box
+p_87,maze wall,0.480,1.370,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_100,cabinet
+p_88,maze wall,0.200,0.870,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_103,cabinet
+p_89,maze wall,0.280,0.620,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_111,cabinet
+p_90,maze wall,-2.290,-0.660,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_124,cabinet
+p_91,maze wall,-2.110,-1.650,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_30,cabinet
+p_92,maze wall,-0.020,-0.730,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_4,cabinet
+p_93,maze wall,-0.250,0.380,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_70,cabinet
+p_94,maze wall,-0.060,3.010,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_76,cabinet
+p_95,maze wall,0.060,3.030,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_84,cabinet
+p_96,maze wall,-0.160,3.010,0,0,0,floor,yes,maze panel or post,wrong_class,cabinet_91,cabinet
+p_97,maze wall,-1.890,2.500,0,0,0,floor,yes,maze panel or post,wrong_class,chair_125,chair
+p_98,maze wall,0.320,0.300,0,0,0,floor,yes,maze panel or post,wrong_class,chair_183,chair
+p_99,maze wall,-1.740,-1.930,0,0,0,floor,yes,maze panel or post,wrong_class,chair_30,chair
+p_100,maze wall,-1.890,-1.870,0,0,0,floor,yes,maze panel or post,wrong_class,chair_54,chair
+p_101,maze wall,-1.030,3.190,0,0,0,floor,yes,maze panel or post,wrong_class,desk_42,desk
+p_102,maze wall,-0.950,-0.680,0,0,0,floor,yes,maze panel or post,wrong_class,locker_0,locker
+p_103,maze wall,0.430,1.470,0,0,0,floor,yes,maze panel or post,wrong_class,locker_14,locker
+p_104,maze wall,-0.200,-1.360,0,0,0,floor,yes,maze panel or post,wrong_class,stand_4,stand
+p_105,maze wall,-2.710,1.400,0,0,0,floor,yes,maze panel or post,wrong_class,stool_10,stool
+p_106,maze wall,-2.630,-0.610,0,0,0,floor,yes,maze panel or post,wrong_class,stool_36,stool
+p_107,maze wall,-2.810,-0.700,0,0,0,floor,yes,maze panel or post,wrong_class,stool_43,stool
+p_108,maze wall,-0.560,-1.750,0,0,0,floor,yes,maze panel or post,wrong_class,table_5,table
+p_109,maze wall,-2.160,-0.550,0,0,0,floor,yes,maze panel or post,wrong_class,trash can_10,trash can
+p_110,maze wall,-2.510,-1.290,0,0,0,floor,yes,maze panel or post,wrong_class,trash can_12,trash can
+p_111,maze wall,-2.080,2.220,0,0,0,floor,yes,maze panel or post,wrong_class,trash can_22,trash can
+p_112,maze wall,-0.840,0.630,0,0,0,floor,yes,maze panel or post,wrong_class,trash can_24,trash can
+p_113,maze wall,-2.350,-1.800,0,0,0,floor,yes,maze panel in front of the roller door,correct,wall_17,wall
+p_114,maze wall,-2.400,-1.430,0,0,0,floor,yes,maze panel or post,correct,wall_39,wall
+p_115,maze wall,-1.150,-1.010,0,0,0,floor,yes,maze panel or post,correct,wall_4,wall
+p_116,maze wall,-1.040,-0.990,0,0,0,floor,yes,maze panel or post,correct,wall_49,wall
+p_117,maze wall,-0.440,0.490,0,0,0,floor,yes,maze panel or post,correct,wall_55,wall
+p_118,maze wall,0.060,0.360,0,0,0,floor,yes,maze panel or post,correct,wall_63,wall
+p_119,maze wall,-2.790,1.280,0,0,0,floor,yes,maze panel or post,wrong_class,yellow_27,yellow
+p_120,maze wall,-3.240,0.520,0,0,0,floor,yes,maze panel or post,wrong_class,yellow_40,yellow
+p_121,maze wall,-2.960,-0.510,0,0,0,floor,yes,maze panel or post,wrong_class,yellow_86,yellow
+p_122,maze wall,-0.150,-1.060,0,0,0,floor,yes,maze panel or post,wrong_class,yellow_9,yellow
+p_123,paper towel roll,-0.330,-0.830,0,0,0,floor,yes,,wrong_class,sculpture_1,sculpture
+p_124,person,-0.430,-2.750,0,0,0,floor,yes,teammate sitting outside the maze,wrong_class,selfie_6,selfie
+p_125,soda can,-1.070,0.010,0,0,0,floor,yes,of trash can_20,duplicate,trash can_16,trash can
+p_126,soda can,-1.230,0.100,0,0,0,floor,yes,,wrong_class,trash can_20,trash can
+p_127,storage cage,-3.660,1.920,0,0,0,floor,yes,of bin_317,duplicate,bin_255,bin
+p_128,storage cage,-3.000,2.330,0,0,0,floor,yes,wire cage cart outside the maze,wrong_class,bin_270,bin
+p_129,storage cage,-3.330,1.860,0,0,0,floor,yes,wire cage cart outside the maze,wrong_class,bin_317,bin
+p_130,storage cage,-2.830,2.240,0,0,0,floor,yes,of bin_270,duplicate,bin_327,bin
+p_131,storage cage,-0.750,-3.080,0,0,0,floor,yes,wire cage cart outside the maze,wrong_class,bin_7,bin
+p_132,storage cage,-0.890,-3.220,0,0,0,floor,yes,of bin_7,duplicate,cabinet_13,cabinet
+p_133,storage cage,-0.840,-3.010,0,0,0,floor,yes,of bin_7,duplicate,cage_2,cage
+p_134,tape measure,-2.600,1.000,0,0,0,floor,yes,of yellow_51,duplicate,bin_131,bin
+p_135,tape measure,-2.490,0.990,0,0,0,floor,yes,of yellow_51,duplicate,bin_187,bin
+p_136,tape measure,-2.570,0.870,0,0,0,floor,yes,,wrong_class,yellow_51,yellow
+p_137,wall,-3.580,-0.600,0,0,0,floor,yes,room wall,correct,wall_45,wall
+p_138,wall,-1.590,4.030,0,0,0,floor,yes,room wall,correct,wall_69,wall
+p_139,suitcase,-0.530,1.430,0,0,0,floor,yes,missed: detected as luggage in 6 frames but merged into a wall; position from the lidar blob,added,,

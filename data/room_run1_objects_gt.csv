@@ -1,0 +1,83 @@
+id,cls,x,y,size_x,size_y,yaw_deg,on,seen,note,verdict,pred_id,pred_cls
+p_1,window,-0.460,1.540,0,0,0,floor,yes,,wrong_class,box_43,box
+p_2,cabinet,0.490,1.070,0,0,0,floor,yes,,wrong_class,bunk bed_29,bunk bed
+p_3,cabinet,0.120,0.960,0,0,0,floor,yes,,not_real,cabinet_109,cabinet
+p_4,workbench,0.690,0.850,0,0,0,floor,yes,,wrong_class,cabinet_79,cabinet
+p_5,workbench,1.180,0.770,0,0,0,floor,yes,,correct,workbench_14,workbench
+p_6,workbench,-0.730,0.640,0,0,0,floor,yes,,wrong_class,bunk bed_12,bunk bed
+p_7,cabinet,1.000,0.600,0,0,0,workbench_14,yes,,not_real,cabinet_134,cabinet
+p_8,cabinet,0.410,0.570,0,0,0,workbench_14,yes,,correct,cabinet_68,cabinet
+p_9,cabinet,0.450,0.510,0,0,0,workbench_14,yes,,correct,cabinet_70,cabinet
+p_10,box,1.210,0.490,0,0,0,floor,yes,,wrong_class,trash can_27,trash can
+p_11,cabinet,1.090,0.480,0,0,0,floor,yes,,correct,cabinet_7,cabinet
+p_12,workbench,1.060,0.470,0,0,0,workbench_14,yes,,correct,workbench_7,workbench
+p_13,cabinet,0.440,0.440,0,0,0,workbench_9,yes,,wrong_class,bin_232,bin
+p_14,workbench,0.710,0.390,0,0,0,floor,yes,,correct,workbench_9,workbench
+p_15,cabinet,1.080,0.390,0,0,0,floor,yes,,correct,cabinet_124,cabinet
+p_16,stool,1.980,0.380,0,0,0,floor,yes,,correct,stool_0,stool
+p_17,cabinet,0.450,0.360,0,0,0,workbench_9,yes,,correct,cabinet_67,cabinet
+p_18,box,1.200,0.310,0,0,0,floor,yes,,correct,box_39,box
+p_19,chair,1.920,0.220,0,0,0,floor,yes,,correct,chair_168,chair
+p_20,box,1.030,0.060,0,0,0,floor,yes,,wrong_class,trash can_3,trash can
+p_21,chair,1.760,0.040,0,0,0,stool_72,yes,,correct,chair_179,chair
+p_22,box,0.940,0.030,0,0,0,floor,yes,,wrong_class,trash can_33,trash can
+p_23,stool,1.920,0.010,0,0,0,floor,yes,,correct,stool_72,stool
+p_24,chair,1.840,-0.050,0,0,0,floor,yes,,correct,chair_2,chair
+p_25,stool,1.990,-0.120,0,0,0,floor,yes,,correct,stool_75,stool
+p_26,cabinet,-0.640,-0.200,0,0,0,bunk bed_12,yes,,correct,cabinet_95,cabinet
+p_27,workbench,1.750,-0.260,0,0,0,floor,yes,,wrong_class,computer_1,computer
+p_28,workbench,1.820,-0.340,0,0,0,floor,yes,,wrong_class,computer_80,computer
+p_29,computer,2.730,-0.380,0,0,0,floor,yes,,duplicate,computer_14,computer
+p_30,cart,1.360,-0.450,0,0,0,floor,yes,,correct,cart_151,cart
+p_31,cart,1.410,-0.480,0,0,0,floor,yes,,wrong_class,cabinet_132,cabinet
+p_32,computer,2.010,-0.480,0,0,0,floor,yes,,correct,computer_7,computer
+p_33,cart,1.480,-0.510,0,0,0,floor,yes,,correct,cart_150,cart
+p_34,laptop,2.120,-0.510,0,0,0,floor,yes,,correct,laptop_3,laptop
+p_35,workbench,-0.640,-0.570,0,0,0,floor,yes,,correct,workbench_2,workbench
+p_36,workbench,-0.520,-0.620,0,0,0,floor,yes,,wrong_class,bin_210,bin
+p_37,cart,2.720,-0.990,0,0,0,floor,yes,,wrong_class,bin_183,bin
+p_38,cart,2.300,-1.020,0,0,0,floor,yes,,wrong_class,bin_3,bin
+p_39,cart,2.460,-1.120,0,0,0,bin_3,yes,,wrong_class,cabinet_14,cabinet
+p_40,toolkit,0.400,-1.160,0,0,0,floor,yes,,wrong_class,bin_181,bin
+p_41,cart,2.890,-1.270,0,0,0,floor,yes,,wrong_class,bin_177,bin
+p_42,toolkit,0.480,-1.430,0,0,0,floor,yes,,wrong_class,bin_190,bin
+p_43,toolkit,0.640,-1.480,0,0,0,floor,yes,,wrong_class,chair_156,chair
+p_44,toolkit,0.530,-1.550,0,0,0,floor,yes,,wrong_class,container_2,container
+p_45,cart,2.780,-1.550,0,0,0,floor,yes,,wrong_class,bin_6,bin
+p_46,cart,2.950,-1.760,0,0,0,floor,yes,,wrong_class,monitor_4,monitor
+p_47,measuring tape,1.850,-2.910,0,0,0,floor,yes,,correct,measuring tape_5,measuring tape
+p_48,fake wall,2.130,-3.220,0,0,0,floor,yes,,wrong_class,bin_49,bin
+p_49,fake wall,2.340,-3.220,0,0,0,floor,yes,,wrong_class,bin_160,bin
+p_50,fake wall,2.180,-3.350,0,0,0,floor,yes,,wrong_class,bin_133,bin
+p_51,bottle,3.050,-3.630,0,0,0,floor,yes,,wrong_class,bin_36,bin
+p_52,bottle,3.120,-3.750,0,0,0,floor,yes,,wrong_class,bin_75,bin
+p_53,bottle,3.260,-3.940,0,0,0,floor,yes,,wrong_class,trash can_19,trash can
+p_54,cart,0.440,-3.970,0,0,0,floor,yes,,wrong_class,computer_61,computer
+p_55,cart,4.240,-4.330,0,0,0,floor,yes,,wrong_class,monitor_10,monitor
+p_56,cart,4.540,-4.340,0,0,0,floor,yes,,wrong_class,bin_63,bin
+p_57,cart,1.570,-4.450,0,0,0,floor,yes,,wrong_class,equipment_1,equipment
+p_58,cart,0.400,-4.520,0,0,0,floor,yes,,wrong_class,trailer truck_0,trailer truck
+p_59,cart,0.230,-4.670,0,0,0,floor,yes,,wrong_class,cart_129,cart
+p_60,cart,0.260,-4.980,0,0,0,floor,yes,,wrong_class,bin_119,bin
+p_61,cart,0.280,-5.030,0,0,0,floor,yes,,wrong_class,trash can_25,trash can
+p_62,cart,0.260,-5.120,0,0,0,floor,yes,,correct,cart_121,cart
+p_63,workbench,-0.120,-5.280,0,0,0,floor,yes,,wrong_class,bunk bed_7,bunk bed
+p_64,table,-0.540,-5.310,0,0,0,floor,yes,,not_real,table_31,table
+p_65,table,-0.450,-5.360,0,0,0,floor,yes,,not_real,table_27,table
+p_66,chair,-0.600,-5.570,0,0,0,floor,yes,,correct,chair_130,chair
+p_67,cart,1.590,-5.740,0,0,0,floor,yes,,wrong_class,cabinet_29,cabinet
+p_68,cart,1.750,-5.740,0,0,0,cart_36,yes,,correct,cart_27,cart
+p_69,cart,1.480,-5.960,0,0,0,floor,yes,,correct,cart_36,cart
+p_70,cart,1.460,-6.050,0,0,0,floor,yes,,correct,cart_34,cart
+p_71,bowling ball,3.890,-6.260,0,0,0,floor,yes,,not_real,bowling ball_1,bowling ball
+p_72,cart,1.540,-6.370,0,0,0,floor,yes,,wrong_class,monitor_24,monitor
+p_73,cart,1.110,-6.530,0,0,0,floor,yes,,correct,cart_111,cart
+p_74,cart,0.000,-7.270,0,0,0,floor,yes,,wrong_class,container_0,container
+p_75,chair,3.950,-7.900,0,0,0,floor,yes,,correct,chair_84,chair
+p_76,chair,4.070,-8.320,0,0,0,floor,yes,,correct,chair_74,chair
+p_77,workbench,6.650,-8.480,0,0,0,floor,yes,,wrong_class,computer_45,computer
+p_78,cart,4.140,-8.530,0,0,0,floor,yes,,not_real,cart_73,cart
+p_79,cart,4.090,-8.580,0,0,0,floor,yes,,wrong_class,computer_40,computer
+p_80,cart,4.140,-8.690,0,0,0,computer_40,yes,,wrong_class,cabinet_46,cabinet
+p_81,chair,3.330,-9.950,0,0,0,floor,yes,,correct,chair_99,chair
+p_82,chair,3.200,-10.120,0,0,0,floor,yes,,wrong_class,computer_57,computer

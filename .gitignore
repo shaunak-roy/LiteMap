@@ -6,6 +6,9 @@
 outputs/
 work/
 fingerprints/
+# recorded runs, wherever they are unpacked (zip or folder)
+room_run1/
+room_run1.zip
 *.jpg
 *.png
 *.jpeg
@@ -27,6 +30,9 @@ dist/
 *.db3
 *.mcap
 
+# Slurm job logs (scripts/greatlakes-cloud.sbatch)
+slurm-*.out
+
 # partial downloads from scripts/setup_caen.ps1 and setup-rgbd.*
 *.part
 *.download
@@ -38,3 +44,14 @@ dist/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# poster build outputs (regenerate with poster/build_poster.py)
+poster/*.pdf
+poster/poster*.html
+
+# approved E0 report/poster figures are kept in git (regenerate: scripts/run-e0.ps1)
+!docs/figures/E0_*.png
+docs/figures/*.pdf
+
+# poster build outputs (PDFs, zips, previews)
+poster/final/

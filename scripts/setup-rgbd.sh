@@ -18,8 +18,8 @@ command -v curl >/dev/null || {
     exit 1
 }
 
-[[ -f src/multi_sg/depth/video.py && -f src/multi_sg/depth/metric_depth.py ]] || {
-    echo "src/multi_sg/depth/ is incomplete: check out the full repository."
+[[ -f src/litemap/depth/video.py && -f src/litemap/depth/metric_depth.py ]] || {
+    echo "src/litemap/depth/ is incomplete: check out the full repository."
     exit 1
 }
 
@@ -175,22 +175,22 @@ if [[ -d "$VIDEO" ]]; then
     uv run python -c "import torch; print('Using GPU:', torch.cuda.get_device_name(0)) if torch.cuda.is_available() else print('Using CPU (slow: ~10x)')"
 
     OUT="outputs/$(basename "$RUN_DIR")_${ENCODER}"
-    uv run python -m multi_sg.depth.run_frames --frames "$FRAMES" --encoder "$ENCODER" --out "$OUT"
-    uv run python -m multi_sg.depth.calibrate --run "$RUN_DIR" --depth "$OUT/depth_mm" --apply
+    uv run python -m litemap.depth.run_frames --frames "$FRAMES" --encoder "$ENCODER" --out "$OUT"
+    uv run python -m litemap.depth.calibrate --run "$RUN_DIR" --depth "$OUT/depth_mm" --apply
     echo "Raw network depth:   $OUT/depth_mm/"
     echo "Calibrated depth:    $OUT/calibrated/depth_mm/   (16-bit mm, same names as the photos)"
     echo "Side-by-side views:  $OUT/calibrated/preview/"
     echo "Check any frame later:"
-    echo "  uv run python -m multi_sg.tools.check_frame --run \"$RUN_DIR\""
+    echo "  uv run python -m litemap.tools.check_frame --run \"$RUN_DIR\""
 
     # Spot-check: open any frame (photo + lidar dots, raw depth, calibrated depth).
     # Skipped without a terminal or a display (e.g. over ssh).
-    # Later: uv run python -m multi_sg.tools.check_frame --run "$RUN_DIR"
+    # Later: uv run python -m litemap.tools.check_frame --run "$RUN_DIR"
     if [[ -t 0 && ( -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" || "$(uname -s)" == "Darwin" ) ]]; then
         echo
         read -r -p "Check a frame now? [y/N] " ANSWER
         if [[ "$ANSWER" =~ ^[Yy] ]]; then
-            uv run python -m multi_sg.tools.check_frame --run "$RUN_DIR" --depth "$OUT"
+            uv run python -m litemap.tools.check_frame --run "$RUN_DIR" --depth "$OUT"
         fi
     fi
     exit 0
@@ -225,7 +225,7 @@ PY
 
 OUTPUT="outputs/test-$(date +%Y%m%d-%H%M%S)"
 
-uv run python -m multi_sg.depth.video \
+uv run python -m litemap.depth.video \
     --video "$VIDEO" \
     --output "$OUTPUT" \
     --model-repo "$MODEL_REPO" \

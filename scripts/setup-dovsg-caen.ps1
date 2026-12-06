@@ -147,7 +147,7 @@ if ($envOk) {
     # pip, not uv pip: uv fails to install intel-openmp (torch dep) on Windows with "Access is denied"
     Run $py -m pip install torch==2.3.1 torchvision==0.18.1 --index-url https://download.pytorch.org/whl/cu121
     # no CUDA toolkit/compiler without admin: SAM2's optional CUDA op is skipped, and GroundingDINO
-    # builds without its op (src/multi_sg/perception/fingerprint_image.py switches it to the PyTorch version)
+    # builds without its op (src/litemap/perception/fingerprint_image.py switches it to the PyTorch version)
     $env:SAM2_BUILD_CUDA = "0"
     Run $py -m pip install --no-build-isolation -e "$tp\segment-anything-2"
     Run $py -m pip install --no-build-isolation -e "$tp\GroundingDINO"
@@ -221,6 +221,6 @@ if ($gpu -ne "True") { Write-Warning "torch does not see a GPU; use --device cpu
 
 Write-Host "`nDone. Try:" -ForegroundColor Green
 Write-Host "  cd $RepoDir"
-Write-Host "  .venv-dovsg\Scripts\python.exe src\multi_sg\perception\fingerprint_image.py path\to\image.jpg"
-Write-Host "  .venv-dovsg\Scripts\python.exe src\multi_sg\perception\live_fingerprint.py --url tcp://<pi-ip>:8888"
+Write-Host "  .venv-dovsg\Scripts\python.exe src\litemap\perception\fingerprint_image.py path\to\image.jpg"
+Write-Host "  .venv-dovsg\Scripts\python.exe src\litemap\perception\live_fingerprint.py --url tcp://<pi-ip>:8888"
 Write-Host "Open a new terminal for git/uv to be on PATH there (this session already has them)."

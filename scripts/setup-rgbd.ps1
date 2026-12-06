@@ -59,10 +59,10 @@ if (-not (Test-Path "pyproject.toml")) {
 }
 
 if (
-    -not (Test-Path "src/multi_sg/depth/video.py") -or
-    -not (Test-Path "src/multi_sg/depth/metric_depth.py")
+    -not (Test-Path "src/litemap/depth/video.py") -or
+    -not (Test-Path "src/litemap/depth/metric_depth.py")
 ) {
-    throw "src/multi_sg/depth/ is incomplete: check out the full repository."
+    throw "src/litemap/depth/ is incomplete: check out the full repository."
 }
 
 if (-not $Video) {
@@ -216,22 +216,22 @@ if (Test-Path -LiteralPath $Video -PathType Container) {
     Invoke-Checked "uv" @("run", "python", "-c", $deviceCheck)
 
     $out = "outputs/$(Split-Path $runDir -Leaf)_$Encoder"
-    Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.depth.run_frames",
+    Invoke-Checked "uv" @("run", "python", "-m", "litemap.depth.run_frames",
                           "--frames", $frames, "--encoder", $Encoder, "--out", $out)
-    Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.depth.calibrate",
+    Invoke-Checked "uv" @("run", "python", "-m", "litemap.depth.calibrate",
                           "--run", $runDir, "--depth", "$out/depth_mm", "--apply")
 
     Write-Host "Raw network depth:   $out/depth_mm/"
     Write-Host "Calibrated depth:    $out/calibrated/depth_mm/   (16-bit mm, same names as the photos)"
     Write-Host "Side-by-side views:  $out/calibrated/preview/"
     Write-Host "Check any frame later:"
-    Write-Host "  uv run python -m multi_sg.tools.check_frame --run `"$runDir`""
+    Write-Host "  uv run python -m litemap.tools.check_frame --run `"$runDir`""
 
     # Spot-check any frame (photo + lidar dots, raw depth, calibrated depth).
     Write-Host ""
     $answer = Read-Host "Check a frame now? [y/N]"
     if ($answer -match "^[Yy]") {
-        Invoke-Checked "uv" @("run", "python", "-m", "multi_sg.tools.check_frame",
+        Invoke-Checked "uv" @("run", "python", "-m", "litemap.tools.check_frame",
                               "--run", $runDir, "--depth", $out)
     }
     exit 0
@@ -257,7 +257,7 @@ Invoke-Checked "uv" @("run", "python", "-c", $deviceCheck)
 $output = "outputs/test-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 
 Invoke-Checked "uv" @(
-    "run", "python", "-m", "multi_sg.depth.video",
+    "run", "python", "-m", "litemap.depth.video",
     "--video", $Video,
     "--output", $output,
     "--model-repo", $modelRepo,

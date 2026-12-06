@@ -641,6 +641,59 @@ RAM on the GPU (faster) and for trying settings that need more memory. On a CAEN
    DINO uses its pure-PyTorch path on CAEN (no compiler), and the pytorch3d stand-in is used
    automatically.
 
+### E0: ground truth vs DovSG (one command)
+
+Checks DovSG's objects against a hand-made ground truth of the room and draws the poster and
+report figures (`docs/figures/`). There are only two requirements:
+
+- **Data:** the DovSG export and the fused cloud of a recorded run, made with
+  `multi_sg.cloud.fuse --dovsg` (see [TSDF fusion](#tsdf-fusion-and-dovsg-export-multi_sgcloudfuse)).
+  For room_run1 these are `outputs/room_run1_dovsg/` (1.6 GB) and
+  `outputs/room_run1_vitl/cloud_tsdf/cloud.ply`. Neither is in git: copy them from the OMEN laptop.
+- **Machine:** a GPU with about 16 GB, plus `.venv` (`uv sync`) and `.venv-dovsg`
+  ([Scene graph on CAEN](#scene-graph-on-caen) step 1).
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\run-e0.ps1     # Windows / CAEN
+scripts/run-e0.sh                                               # Linux / Great Lakes
+```
+
+The script runs the scene graph with the merge off (about 40 min; the step is skipped if the
+output already exists), scores it against `data/room_run1_objects_gt.csv` with
+`multi_sg.tools.score_objects` (match radius 0.5 m), and draws the three figures with
+`multi_sg.tools.gt_figure`. Everything goes to `outputs/room_run1_e0/`. Expected for room_run1:
+
+| | precision | recall | F1 |
+|---|---|---|---|
+| right place and right name | 0.41 | 0.45 | 0.43 |
+| right place, any name | 0.92 | 1.00 | 0.95 |
+
+On the poster: 91% of DovSG's 82 objects are real, 38% get the right name, and 0 of the 20
+it called "bin" or "trash can" are bins. The names come from RAM + Grounding DINO; finding
+and placing the objects works well.
+
+A fresh detection run on a different GPU or library version can find one object more or
+less (81 on the OMEN laptop, 82 on CAEN), so the numbers can move by a point or two.
+Starting from the same `objects.csv`, the scores and figures come out identical to
+the committed ones; this was checked on Dec 6.
+
+**Merging (E1, off by default).** `--merge-overlap 0.3` joins same-class objects whose
+footprints overlap. On room_run1 it cut 82 objects to 53 but lowered F1 from 0.43 to 0.30,
+because it also joined objects that are really separate (rows of carts). It stays off.
+
+**A new room.** The ground truth is the one step done by hand, because only a person knows
+what is really in the room (about 15 minutes). After a scene-graph run:
+
+```
+.venv-dovsg\Scripts\python src\multi_sg\perception\export_crops.py --memory <out>\scene_graph\memory --pred <out>\scene_graph --export <export> --out outputs\<run>_gt_review\crops
+$env:PYTHONPATH="src"; .venv\Scripts\python -m multi_sg.tools.gt_labeler --run <run folder> --poses <poses.csv> --export <export> --cloud <cloud.ply> --pred <out>\scene_graph --out outputs\<run>_gt_review
+```
+
+Open `outputs/<run>_gt_review/index.html`. For each DovSG object, mark it correct, wrong
+class, duplicate or not real, and add any objects it missed. Then export the CSV to
+`data/<run>_objects_gt.csv` and run `run-e0` with `-Export`, `-Cloud`, `-Gt` and `-Out`
+pointing at the new run.
+
 ### 1. Export a run in DovSG's format (done Dec 3: `multi_sg.cloud.fuse --dovsg`)
 
 The notes below were the plan; the conventions were checked against DovSG's code and the

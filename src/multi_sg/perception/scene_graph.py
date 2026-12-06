@@ -11,6 +11,9 @@ LightGlue and GPT task-planning code, none of which this needs.
     3. InstanceProcess          detections merged across frames into 3D objects
                                 (DovSG Eq. 6: 0.5 spatial + 0.4 visual + 0.1 text >= 0.75;
                                 DBSCAN denoising; objects need >= 3 detections)
+    3b. merge_same_class        ours: same-class objects whose floor footprints overlap become
+                                one (DovSG's own merge needs 2 cm point overlap, which noisy
+                                monocular depth rarely gives; E004 had 15 "bin"s)
     4. SceneGraphProcesser      relations: each object "on" the floor or another object,
                                 "inside", or "belong" (parts)
 
@@ -57,6 +60,86 @@ DROP_CLASSES = ["wheel", "tire", "ceiling", "pillar", "beam"]
 
 ROOM_CLASSES = ["chair", "office chair", "table", "desk", "cabinet", "tool cabinet", "box",
                 "storage bin", "trash can", "laptop", "monitor", "shelf", "cart"]
+
+# classes merged with each other by merge_same_class (each class is always merged with itself)
+MERGE_GROUPS = [["bin", "storage bin", "trash can"], ["chair", "office chair"],
+                ["cabinet", "tool cabinet"], ["table", "desk"]]
+
+
+def merge_same_class(objects, view_dataset, groups=MERGE_GROUPS, cell=0.05, min_overlap=0.3, z_gap=0.05):
+    """Merge objects of the same class (or merge group) whose floor footprints overlap.
+
+    DovSG's own end-of-run merge (InstanceProcess.merge_overlap_objects) needs points of the two
+    objects within one voxel (2 cm) of each other; with monocular depth two views of one object
+    land a few cm apart, so it rarely fires and one bin becomes four. Here two objects merge when
+      - their classes are in the same group,
+      - their height ranges overlap (within z_gap), and
+      - their footprints (cells of `cell` m, dilated by one cell) overlap by >= min_overlap of
+        the smaller one.
+    Overlapping pairs are joined transitively (union-find). A merged object keeps the class and
+    id of its member with the most detections; detections add up, and CLIP image/text features
+    are averaged weighted by detections, as DovSG does when it merges (Eq. 7).
+    Returns (objects, log) with log = [(kept_id, [absorbed ids])]."""
+    from dovsg.memory.instances.instance_utils import MapObjectList
+    gid = {}
+    for g in groups:
+        for c in g:
+            gid[c] = g[0]
+    group = [gid.get(o["class_name"], o["class_name"]) for o in objects]
+    pts = [view_dataset.index_to_point(np.asarray(o["indexes"])) for o in objects]
+    off = np.array([(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+    feet, zr = [], []
+    for p in pts:
+        c = np.unique(np.floor(p[:, :2] / cell).astype(np.int64), axis=0)
+        c = np.unique((c[:, None, :] + off[None]).reshape(-1, 2), axis=0)
+        feet.append(set(map(tuple, c)))
+        zr.append((p[:, 2].min(), p[:, 2].max()))
+
+    parent = list(range(len(objects)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    for i in range(len(objects)):
+        for j in range(i + 1, len(objects)):
+            if group[i] != group[j]:
+                continue
+            if zr[i][0] > zr[j][1] + z_gap or zr[j][0] > zr[i][1] + z_gap:
+                continue
+            inter = len(feet[i] & feet[j])
+            if inter and inter / min(len(feet[i]), len(feet[j])) >= min_overlap:
+                parent[find(i)] = find(j)
+
+    clusters = {}
+    for i in range(len(objects)):
+        clusters.setdefault(find(i), []).append(i)
+    merged, log = MapObjectList(), []
+    for members in clusters.values():
+        members.sort(key=lambda k: -objects[k]["num_detections"])
+        base = objects[members[0]]
+        if len(members) > 1:
+            n = np.array([objects[k]["num_detections"] for k in members], float)
+            for key in ("clip_ft", "text_ft"):
+                f = sum(w * np.asarray(objects[k][key], dtype=np.float64).reshape(-1)
+                        for w, k in zip(n, members)) / n.sum()
+                base[key] = (f / np.linalg.norm(f)).astype(np.asarray(base[key]).dtype)
+            for k in members[1:]:
+                o = objects[k]
+                for key, v in o.items():
+                    if key in ("clip_ft", "text_ft", "class_name", "class_id", "conf", "inst_color",
+                               "indexes", "num_detections"):
+                        continue
+                    if isinstance(base.get(key), list) and isinstance(v, list):
+                        base[key] = base[key] + v
+                base["conf"] = max(base["conf"], o["conf"])
+            base["num_detections"] = int(n.sum())
+            base["indexes"] = list(np.unique(np.concatenate([np.asarray(objects[k]["indexes"])
+                                                             for k in members])))
+            log.append((base["class_id"], [objects[k]["class_id"] for k in members[1:]]))
+        merged.append(base)
+    return merged, log
 
 
 def box3d_overlap(b1, b2):
@@ -271,6 +354,14 @@ def main():
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--ram-device", default="cpu",
                     help="device for RAM tagging: cpu fits an 8 GB GPU; use cuda on 16 GB (e.g. CAEN)")
+    ap.add_argument("--merge-overlap", type=float, default=0.0,
+                    help="merge same-class objects whose footprints overlap this much of the smaller "
+                         "one (0 = off, the default: the E0 ground truth reviews the unmerged run; "
+                         "E1 tried 0.3 and it lowered recall, F1 0.43 -> 0.30)")
+    ap.add_argument("--merge-cell", type=float, default=0.05, help="footprint cell for the merge, m")
+    ap.add_argument("--reuse-instances", action="store_true",
+                    help="load memory/instance_objects_raw.pkl from a previous run instead of "
+                         "re-associating (skips the slow step; for tuning --merge-overlap)")
     a = ap.parse_args()
     export, out = Path(a.export).resolve(), Path(a.out).resolve()
     memory_dir = out / "memory"
@@ -287,10 +378,18 @@ def main():
         import pytorch3d.ops  # noqa: F401
     except ImportError:
         install_pytorch3d_stand_in()
-    from dovsg.memory.instances.instance_process import InstanceProcess
-    objects, _ = InstanceProcess(downsample_voxel_size=a.resolution,
-                                 part_level_classes=["handle"]).get_instances(
-        memory_dir=memory_dir, view_dataset=view_dataset)
+    raw_pkl = memory_dir / "instance_objects_raw.pkl"
+    if a.reuse_instances and raw_pkl.exists():
+        with open(raw_pkl, "rb") as f:
+            objects = pickle.load(f)
+        print(f"instances: reusing {raw_pkl} ({len(objects)} objects)")
+    else:
+        from dovsg.memory.instances.instance_process import InstanceProcess
+        objects, _ = InstanceProcess(downsample_voxel_size=a.resolution,
+                                     part_level_classes=["handle"]).get_instances(
+            memory_dir=memory_dir, view_dataset=view_dataset)
+        with open(raw_pkl, "wb") as f:              # before dropping/merging: lets --reuse-instances
+            pickle.dump(objects, f)                  # retune those two in seconds
     from dovsg.memory.instances.instance_utils import MapObjectList
     kept = MapObjectList()
     for o in objects:
@@ -298,6 +397,12 @@ def main():
             kept.append(o)
     print(f"instances: {len(objects)} objects, {len(kept)} after dropping {a.drop_classes}")
     objects = kept
+    if a.merge_overlap > 0:
+        objects, log = merge_same_class(objects, view_dataset, cell=a.merge_cell, min_overlap=a.merge_overlap)
+        for kept_id, gone in log:
+            print(f"  merged into {kept_id}: {', '.join(gone)}")
+        print(f"merge same class: {len(kept)} -> {len(objects)} objects "
+              f"(footprint overlap >= {a.merge_overlap}, cell {a.merge_cell} m)")
     with open(memory_dir / "instance_objects.pkl", "wb") as f:
         pickle.dump(objects, f)
 

@@ -52,3 +52,6 @@ poster/poster*.html
 # approved E0 report/poster figures are kept in git (regenerate: scripts/run-e0.ps1)
 !docs/figures/E0_*.png
 docs/figures/*.pdf
+
+# poster build outputs (PDFs, zips, previews)
+poster/final/

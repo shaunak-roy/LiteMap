@@ -801,7 +801,7 @@ wheels = [
 ]
 
 [[package]]
-name = "multi-sg"
+name = "litemap"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

@@ -16,3 +16,13 @@ graph) and `outputs/room_run1_vitl/cloud_tsdf/cloud.ply`. To regenerate them, to
 the scores, run `scripts/run-e0.ps1` (or `scripts/run-e0.sh`). Its output, written to
 `outputs/room_run1_e0/figures/`, is byte-identical to these files. See the README section
 "E0: ground truth vs DovSG".
+
+## small_run1 (the maze), same method
+
+| File | What it shows | Use |
+|---|---|---|
+| `small_run1_E0_gt_vs_dovsg_on_cloud_poster_highlights.png` | small_run1 E0: hand review of all 138 DovSG detections (`data/small_run1_objects_gt.csv`) on the 1.0 m-cut fused cloud; 84% real objects, 36% right name, 0 of 37 "bins" were bins | poster |
+| `small_run1_E0_gt_vs_dovsg_on_cloud_poster_highlights_with_photo.png` | the same two maps plus a photo of the real maze, header across all three columns | poster |
+
+Regenerate with `scripts/run-e0-small.sh` (outputs in `outputs/small_run1_e0/` and `outputs/small_run1_E0_poster_with_photos.png`).
+The full poster: `python3 poster/build_poster_final.py` -> `poster/final/poster_final.pdf`.

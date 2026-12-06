@@ -4,7 +4,7 @@
 
 ## Goal of the next session
 
-Run the new odometry-based point cloud builder (`multi_sg.cloud.build`) on **real data**
+Run the new odometry-based point cloud builder (`litemap.cloud.build`) on **real data**
 (`room_run1`) on a friend's laptop that has a strong NVIDIA GPU and enough disk. The original
 laptop (RTX 3050 Ti 4 GB, ~8 GB free disk) can't hold GPU PyTorch + Depth Anything ViT-L +
 outputs (~9 GB), so depth was never produced there.
@@ -16,17 +16,17 @@ Then look at the result and decide whether odometry poses are good enough or SLA
 - Repo: MultiSG, branch `test` (tracks `origin/test`), last commit `978c534`.
 - **The point cloud work is NOT committed or pushed.** The friend's laptop won't have it
   until it is. Uncommitted:
-  - `src/multi_sg/cloud/__init__.py`, `backproject.py`, `build.py`: the builder
+  - `src/litemap/cloud/__init__.py`, `backproject.py`, `build.py`: the builder
   - `scripts/greatlakes-cloud.sbatch`: Slurm job for UMich Great Lakes (alternative route,
     not needed on the friend's laptop)
-  - `README.md`: new "Point cloud (multi_sg.cloud)" section, layout and status rows, and a
+  - `README.md`: new "Point cloud (litemap.cloud)" section, layout and status rows, and a
     SLAM reminder in "Roadmap → 2. Accuracy we still need"
   - `.gitignore`: `room_run1/`, `room_run1.zip`, `slurm-*.out`
   - `docs/handoff-point-cloud.md` (this file) and `tests/synth_cloud_test.py`
   First step: ask the user whether to commit + push to `test` (follow the repo-hygiene skill),
   or to copy the files over by hand. Don't commit without asking.
 - **How the builder works, its options and outputs:** see README "Point cloud
-  (multi_sg.cloud)" and the docstrings in `src/multi_sg/cloud/build.py` and `backproject.py`.
+  (litemap.cloud)" and the docstrings in `src/litemap/cloud/build.py` and `backproject.py`.
   Not repeated here.
 - **Run data:** `work/room_run1.zip` on the original laptop (~178 MB, git-ignored). It is
   also downloadable by name from the repo's GitHub release `data`, which is what
@@ -53,10 +53,10 @@ Then look at the result and decide whether odometry poses are good enough or SLA
    Budget about 10 GB of disk. `uv add` in the setup script may edit `pyproject.toml` /
    `uv.lock`. Don't commit that churn.
 3. Calibration gate numbers (held-out error table):
-   `python3 -m multi_sg.depth.calibrate --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl/depth_mm --every 5`
+   `python3 -m litemap.depth.calibrate --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl/depth_mm --every 5`
    Reference for ViT-L on room_run1: ~2.4% under 1.5 m, ~1.2% on the floor, ~11% overall.
 4. Build the cloud:
-   `python3 -m multi_sg.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl`
+   `python3 -m litemap.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl`
    (with the repo's `.venv` active; on Windows, `.venv\Scripts\python -m ...`).
    Output: `outputs/room_run1_vitl/cloud/{cloud.ply, topdown.png, keyframes.csv, summary.json}`.
 5. Inspect `topdown.png` (read the image) and `summary.json`:
@@ -88,7 +88,7 @@ Then look at the result and decide whether odometry poses are good enough or SLA
 
 - Calibration gate not passed yet: camera `pitch_deg` (-1°) and lidar x/y = 0 are
   provisional in `config/mbot_mount.yaml`, and the lidar-on-photo `overlay` check
-  (`python3 -m multi_sg.tools.overlay --run <run>`) needs to be looked at.
+  (`python3 -m litemap.tools.overlay --run <run>`) needs to be looked at.
 - Real Depth Anything edge artifacts may differ from the synthetic blur. Check the residual
   smear behind objects.
 - The user's preference is to always write commands as `python3 ...`.

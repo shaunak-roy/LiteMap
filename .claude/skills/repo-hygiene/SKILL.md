@@ -34,7 +34,7 @@ No GitHub PATs, passwords, API keys, or `.env` files. On the shared CAEN machine
 ## 6. Keep docs in sync
 
 - Moving/renaming files or adding a module: update the README's **Repository layout** and **Status at a glance** tables in the same commit.
-- Repo paths come from `src/multi_sg/paths.py`; don't hard-code `~/rob535/...` in new code.
+- Repo paths come from `src/litemap/paths.py`; don't hard-code `~/rob535/...` in new code.
 - New CLI flags or scripts: update the README usage section.
 
 End with a one-line verdict: CLEAN, or the list of problems found.

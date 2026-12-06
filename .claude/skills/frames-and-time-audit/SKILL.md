@@ -7,7 +7,7 @@ description: Audit MultiSG code and data for coordinate-frame, transform-directi
 
 Most silent bugs in this project are a wrong frame, an inverted transform, or a stale timestamp. Check every item that the code under review touches; quote the line that proves each answer.
 
-## Frame conventions (from `src/multi_sg/data.py` and `config/mbot_mount.yaml`)
+## Frame conventions (from `src/litemap/data.py` and `config/mbot_mount.yaml`)
 
 | Frame | Definition |
 |---|---|
@@ -40,7 +40,7 @@ Answer from DovSG's own `dovsg/scripts/realsense_recorder.py` and `pose_estimati
 ## How to verify, not just read
 
 - Round-trip test: project a known 3D point to pixels and back; the error should be ~0.
-- Overlay test: `python3 -m multi_sg.tools.overlay --run <run>`, lidar dots must land on the right surfaces.
+- Overlay test: `python3 -m litemap.tools.overlay --run <run>`, lidar dots must land on the right surfaces.
 - Consistency test: the same wall seen from two poses should land at the same world coordinates (a doubled wall means drift or a wrong transform).
 
 Report each finding as: file:line, the convention it breaks, and a concrete failing example.

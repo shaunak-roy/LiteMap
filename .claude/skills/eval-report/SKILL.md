@@ -9,7 +9,7 @@ description: Write an evaluation report for a MultiSG result (depth model compar
 
 1. Every number must come from a command run in this session or from a cited experiment-log entry (`experiments/LOG.md`, E-number). No estimates, no numbers from memory.
 2. Run the calibration-gate skill first if the result depends on depth or poses.
-3. Measure on held-out data only: the 30% held-out anchor split from `multi_sg.depth.calibrate`, or tape-measured ground truth (`gt.csv`: `frame, u, v, true_Z_m`). Never report accuracy on the points used for fitting.
+3. Measure on held-out data only: the 30% held-out anchor split from `litemap.depth.calibrate`, or tape-measured ground truth (`gt.csv`: `frame, u, v, true_Z_m`). Never report accuracy on the points used for fitting.
 
 ## Required content
 

@@ -1,5 +1,5 @@
 [project]
-name = "multi-sg"
+name = "litemap"
 version = "0.1.0"
 description = "3D scene graphs from MBot camera + lidar runs"
 readme = "README.md"
@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.scripts]
-multi-sg = "multi_sg:main"
+litemap = "litemap:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

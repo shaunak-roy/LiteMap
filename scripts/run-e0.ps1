@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Requirements (nothing else):
-    - data: a DovSG export (multi_sg.cloud.fuse --dovsg) and the fused cloud (cloud_tsdf/cloud.ply)
+    - data: a DovSG export (litemap.cloud.fuse --dovsg) and the fused cloud (cloud_tsdf/cloud.ply)
     - a GPU with about 16 GB (RAM runs on the GPU), and both environments set up:
       .venv (uv sync) and .venv-dovsg (scripts\setup-dovsg-caen.ps1)
   The defaults are room_run1, so with that data in outputs\ this reproduces our numbers:
@@ -38,17 +38,17 @@ function Invoke-Step($name, [scriptblock]$cmd) {
 
 if ($Force -or -not (Test-Path (Join-Path $sg "objects.csv"))) {
     Invoke-Step "1/3 DovSG scene graph (merge off; about 40 min, cached per frame)" {
-        .\.venv-dovsg\Scripts\python.exe src\multi_sg\perception\scene_graph.py --export $Export --out $sg --ram-device cuda --merge-overlap 0
+        .\.venv-dovsg\Scripts\python.exe src\litemap\perception\scene_graph.py --export $Export --out $sg --ram-device cuda --merge-overlap 0
     }
 } else { Write-Host "1/3 scene graph: $sg\objects.csv exists, skipped (-Force to rerun)" }
 
 $env:PYTHONPATH = "src"
 Invoke-Step "2/3 score against the ground truth" {
-    .\.venv\Scripts\python.exe -m multi_sg.tools.score_objects --gt $Gt --pred $sg --out (Join-Path $Out "score")
+    .\.venv\Scripts\python.exe -m litemap.tools.score_objects --gt $Gt --pred $sg --out (Join-Path $Out "score")
 }
 Invoke-Step "3/3 figures" {
-    .\.venv\Scripts\python.exe -m multi_sg.tools.gt_figure --gt $Gt --cloud $Cloud --out (Join-Path $fig "E0_gt_vs_dovsg_on_cloud_stats.png") --stats
-    .\.venv\Scripts\python.exe -m multi_sg.tools.gt_figure --gt $Gt --cloud $Cloud --out (Join-Path $fig "E0_gt_vs_dovsg_on_cloud.png")
-    .\.venv\Scripts\python.exe -m multi_sg.tools.gt_figure --gt $Gt --cloud $Cloud --out (Join-Path $fig "E0_gt_vs_dovsg_on_cloud_poster_highlights.png") --stats --label-size 26 --highlight "p_1,p_48,p_49,p_50,p_72,p_71,p_75,p_76,p_34,p_6,p_66"
+    .\.venv\Scripts\python.exe -m litemap.tools.gt_figure --gt $Gt --cloud $Cloud --out (Join-Path $fig "E0_gt_vs_dovsg_on_cloud_stats.png") --stats
+    .\.venv\Scripts\python.exe -m litemap.tools.gt_figure --gt $Gt --cloud $Cloud --out (Join-Path $fig "E0_gt_vs_dovsg_on_cloud.png")
+    .\.venv\Scripts\python.exe -m litemap.tools.gt_figure --gt $Gt --cloud $Cloud --out (Join-Path $fig "E0_gt_vs_dovsg_on_cloud_poster_highlights.png") --stats --label-size 26 --highlight "p_1,p_48,p_49,p_50,p_72,p_71,p_75,p_76,p_34,p_6,p_66"
 }
 Write-Host "`nDone. Scores: $Out\score\scores.json   Figures: $fig" -ForegroundColor Green

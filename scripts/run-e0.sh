@@ -17,17 +17,17 @@ SG=$OUT/scene_graph; FIG=$OUT/figures; mkdir -p "$FIG"
 
 if [ "${FORCE:-0}" = 1 ] || [ ! -f "$SG/objects.csv" ]; then
   echo "=== 1/3 DovSG scene graph (merge off) ==="
-  .venv-dovsg/bin/python src/multi_sg/perception/scene_graph.py --export "$EXPORT" --out "$SG" --ram-device cuda --merge-overlap 0
+  .venv-dovsg/bin/python src/litemap/perception/scene_graph.py --export "$EXPORT" --out "$SG" --ram-device cuda --merge-overlap 0
 else
   echo "1/3 scene graph: $SG/objects.csv exists, skipped (FORCE=1 to rerun)"
 fi
 
 export PYTHONPATH=src
 echo "=== 2/3 score against the ground truth ==="
-.venv/bin/python -m multi_sg.tools.score_objects --gt "$GT" --pred "$SG" --out "$OUT/score"
+.venv/bin/python -m litemap.tools.score_objects --gt "$GT" --pred "$SG" --out "$OUT/score"
 echo "=== 3/3 figures ==="
-.venv/bin/python -m multi_sg.tools.gt_figure --gt "$GT" --cloud "$CLOUD" --out "$FIG/E0_gt_vs_dovsg_on_cloud_stats.png" --stats
-.venv/bin/python -m multi_sg.tools.gt_figure --gt "$GT" --cloud "$CLOUD" --out "$FIG/E0_gt_vs_dovsg_on_cloud.png"
-.venv/bin/python -m multi_sg.tools.gt_figure --gt "$GT" --cloud "$CLOUD" --out "$FIG/E0_gt_vs_dovsg_on_cloud_poster_highlights.png" \
+.venv/bin/python -m litemap.tools.gt_figure --gt "$GT" --cloud "$CLOUD" --out "$FIG/E0_gt_vs_dovsg_on_cloud_stats.png" --stats
+.venv/bin/python -m litemap.tools.gt_figure --gt "$GT" --cloud "$CLOUD" --out "$FIG/E0_gt_vs_dovsg_on_cloud.png"
+.venv/bin/python -m litemap.tools.gt_figure --gt "$GT" --cloud "$CLOUD" --out "$FIG/E0_gt_vs_dovsg_on_cloud_poster_highlights.png" \
   --stats --label-size 26 --highlight "p_1,p_48,p_49,p_50,p_72,p_71,p_75,p_76,p_34,p_6,p_66"
 echo "Done. Scores: $OUT/score/scores.json   Figures: $FIG"

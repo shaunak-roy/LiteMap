@@ -9,7 +9,7 @@ Every result the team might cite in the ROB 535 report must be traceable to an e
 
 ## When to write an entry
 
-- After running `multi_sg.depth.run_frames`, `multi_sg.depth.calibrate`, `scripts/setup-rgbd.sh`, a perception script, or any new evaluation.
+- After running `litemap.depth.run_frames`, `litemap.depth.calibrate`, `scripts/setup-rgbd.sh`, a perception script, or any new evaluation.
 - When a run fails or a result is negative. Negative results are entries too.
 - When the team makes a decision from results (e.g. "Depth Anything V2 only", Nov 12).
 

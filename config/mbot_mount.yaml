@@ -2,7 +2,7 @@
 # Origin = the point odom tracks (between the wheels, on the floor).
 #
 # Tape-measured Nov 12, robot on flat floor. Offsets from the wheel-axle centre.
-# Lidar x/y = 0 is assumed (centred), not measured. Re-render: uv run python -m multi_sg.tools.overlay
+# Lidar x/y = 0 is assumed (centred), not measured. Re-render: uv run python -m litemap.tools.overlay
 
 camera:
   x: 0.0         # forward offset of the lens from the robot origin

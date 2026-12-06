@@ -24,12 +24,12 @@ Downstream stages (DovSG export, instance fusion, scene graph) silently inherit 
 
 ## 3. Lidar lines up with the photo
 
-- `python3 -m multi_sg.tools.overlay --run <run folder>` (in `.venv`).
+- `python3 -m litemap.tools.overlay --run <run folder>` (in `.venv`).
 - PASS only if the lidar dots sit on walls, box faces and furniture bases at about lidar height, across several frames including turns. Look at the images; do not infer from exit code.
 
 ## 4. Per-frame depth calibration
 
-- `python3 -m multi_sg.depth.calibrate --run <run> --depth outputs/<run>_<encoder>/depth_mm`
+- `python3 -m litemap.depth.calibrate --run <run> --depth outputs/<run>_<encoder>/depth_mm`
 - Compare held-out (30%) errors to the reference for ViT-L on `room_run1`: **2.4% under 1.5 m, 1.2% on the floor, ~11% overall**.
 - FAIL if near-range or floor error is clearly worse than reference (e.g. > 2×) without an explanation (different encoder, new room).
 - Check that the fit stays monotone and how many frames fell back or were skipped (turning frames are expected to be skipped).

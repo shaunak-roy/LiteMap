@@ -12,13 +12,13 @@ in `.venv-dovsg`, by file path.
 | # | Step | Command | Output |
 |---|---|---|---|
 | 0 | Depth + per-frame calibration (done Nov) | `scripts/setup-rgbd.sh room_run1` | `outputs/room_run1_vitl/calibrated/` |
-| 1 | Lidar pose correction | `python3 -m multi_sg.slam.scan_match --run work/data/room_run1/room_run1 --out outputs/room_run1_slam` | `poses.csv`, `compare.png` |
-| 2 | Simple cloud (optional) | `python3 -m multi_sg.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl --poses outputs/room_run1_slam/poses.csv` | `outputs/room_run1_vitl/cloud_slam/` |
-| 3 | TSDF cloud + DovSG export | `python3 -m multi_sg.cloud.fuse --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl --poses outputs/room_run1_slam/poses.csv --dovsg outputs/room_run1_dovsg` | `cloud_tsdf/`, `outputs/room_run1_dovsg/` |
-| 4 | Cloud accuracy vs lidar | `python3 -m multi_sg.cloud.evaluate --run work/data/room_run1/room_run1 --poses outputs/room_run1_slam/poses.csv --cloud odometry=outputs/room_run1_vitl/cloud/cloud.ply --cloud lidar-refined=outputs/room_run1_vitl/cloud_slam/cloud.ply --cloud lidar-refined+TSDF=outputs/room_run1_vitl/cloud_tsdf/cloud.ply --out outputs/room_run1_vitl/eval` | `comparison.png`, `metrics.json` |
-| 5 | DovSG scene graph | `.venv-dovsg/bin/python src/multi_sg/perception/scene_graph.py --export outputs/room_run1_dovsg --out outputs/room_run1_scene_graph` (add `--ram-device cuda` on a 16 GB GPU) | `objects.csv`, `scene_graph.png/json`, `objects_topdown.png`, `objects_points.npz` |
-| 6 | Text queries | `.venv-dovsg/bin/python src/multi_sg/perception/query_objects.py outputs/room_run1_scene_graph "office chair" "black tool cabinet"` | `queries.csv` |
-| 7 | Objects vs lidar | `python3 -m multi_sg.cloud.evaluate --run work/data/room_run1/room_run1 --poses outputs/room_run1_slam/poses.csv --objects outputs/room_run1_scene_graph --out outputs/room_run1_scene_graph/eval` | `objects_lidar.csv` |
+| 1 | Lidar pose correction | `python3 -m litemap.slam.scan_match --run work/data/room_run1/room_run1 --out outputs/room_run1_slam` | `poses.csv`, `compare.png` |
+| 2 | Simple cloud (optional) | `python3 -m litemap.cloud.build --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl --poses outputs/room_run1_slam/poses.csv` | `outputs/room_run1_vitl/cloud_slam/` |
+| 3 | TSDF cloud + DovSG export | `python3 -m litemap.cloud.fuse --run work/data/room_run1/room_run1 --depth outputs/room_run1_vitl --poses outputs/room_run1_slam/poses.csv --dovsg outputs/room_run1_dovsg` | `cloud_tsdf/`, `outputs/room_run1_dovsg/` |
+| 4 | Cloud accuracy vs lidar | `python3 -m litemap.cloud.evaluate --run work/data/room_run1/room_run1 --poses outputs/room_run1_slam/poses.csv --cloud odometry=outputs/room_run1_vitl/cloud/cloud.ply --cloud lidar-refined=outputs/room_run1_vitl/cloud_slam/cloud.ply --cloud lidar-refined+TSDF=outputs/room_run1_vitl/cloud_tsdf/cloud.ply --out outputs/room_run1_vitl/eval` | `comparison.png`, `metrics.json` |
+| 5 | DovSG scene graph | `.venv-dovsg/bin/python src/litemap/perception/scene_graph.py --export outputs/room_run1_dovsg --out outputs/room_run1_scene_graph` (add `--ram-device cuda` on a 16 GB GPU) | `objects.csv`, `scene_graph.png/json`, `objects_topdown.png`, `objects_points.npz` |
+| 6 | Text queries | `.venv-dovsg/bin/python src/litemap/perception/query_objects.py outputs/room_run1_scene_graph "office chair" "black tool cabinet"` | `queries.csv` |
+| 7 | Objects vs lidar | `python3 -m litemap.cloud.evaluate --run work/data/room_run1/room_run1 --poses outputs/room_run1_slam/poses.csv --objects outputs/room_run1_scene_graph --out outputs/room_run1_scene_graph/eval` | `objects_lidar.csv` |
 | 8 | Posters | `python3 poster/build_poster.py` | `poster/poster.pdf` (48x36), `poster/poster_portrait.pdf` (36x48) |
 
 Times on the OMEN laptop (RTX 5050 8 GB): step 1 23 s, step 3 73 s, step 5 about 40 min for
@@ -26,12 +26,12 @@ detection (cached per frame) plus 6 min for the 3D steps.
 
 ## Code added Dec 3–5 (everything else predates it)
 
-- `src/multi_sg/slam/scan_match.py`: lidar pose correction
-- `src/multi_sg/cloud/fuse.py`: TSDF + DovSG outlier filter + DovSG export
-- `src/multi_sg/cloud/evaluate.py`: clouds and objects scored against the lidar map
-- `src/multi_sg/perception/scene_graph.py`: DovSG memory pipeline (RAM on CPU, SciPy stand-in for
+- `src/litemap/slam/scan_match.py`: lidar pose correction
+- `src/litemap/cloud/fuse.py`: TSDF + DovSG outlier filter + DovSG export
+- `src/litemap/cloud/evaluate.py`: clouds and objects scored against the lidar map
+- `src/litemap/perception/scene_graph.py`: DovSG memory pipeline (RAM on CPU, SciPy stand-in for
   `pytorch3d.ops.box3d_overlap`, drops wheel/tire/ceiling/pillar/beam)
-- `src/multi_sg/perception/query_objects.py`: CLIP text query -> objects
+- `src/litemap/perception/query_objects.py`: CLIP text query -> objects
 - `poster/build_poster.py`: both posters, numbers read from `outputs/`
 - changed: `cloud/build.py` and `data.py` (`--poses`), `pyproject.toml`/`uv.lock` (`open3d`)
 - docs: `docs/interim-results.md`, `docs/poster-notes.md`, `experiments/LOG.md`, README

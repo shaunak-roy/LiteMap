@@ -4,8 +4,8 @@
 # Runs, on a GPU node:
 #   1. scripts/setup-rgbd.sh   installs uv / Python 3.12 / PyTorch, Depth Anything V2 depth for
 #                              every photo, per-frame lidar + floor calibration (resumable)
-#   2. multi_sg.depth.calibrate  held-out calibration error table (the calibration gate check)
-#   3. multi_sg.cloud.build      odometry-pose point cloud + topdown.png drift check
+#   2. litemap.depth.calibrate  held-out calibration error table (the calibration gate check)
+#   3. litemap.cloud.build      odometry-pose point cloud + topdown.png drift check
 #
 # Usage, from the root of a clone of this repo on Great Lakes:
 #   sbatch --account=<your_slurm_account> scripts/greatlakes-cloud.sbatch room_run1
@@ -65,11 +65,11 @@ PY=.venv/bin/python3
 # 2. calibration gate numbers: held-out error per method (reference for ViT-L on room_run1:
 #    ~2.4% under 1.5 m, ~1.2% on the floor, ~11% overall)
 echo "== calibration check"
-"$PY" -m multi_sg.depth.calibrate --run "$RUN_DIR" --depth "$OUT/depth_mm" --every 5
+"$PY" -m litemap.depth.calibrate --run "$RUN_DIR" --depth "$OUT/depth_mm" --every 5
 
 # 3. point cloud
 echo "== point cloud"
-"$PY" -m multi_sg.cloud.build --run "$RUN_DIR" --depth "$OUT"
+"$PY" -m litemap.cloud.build --run "$RUN_DIR" --depth "$OUT"
 
 echo "== done $(date)"
 echo "Cloud: $PWD/$OUT/cloud/   (cloud.ply, topdown.png, keyframes.csv, summary.json)"

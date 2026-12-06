@@ -1,4 +1,4 @@
-"""Synthetic end-to-end test for multi_sg.cloud.build.
+"""Synthetic end-to-end test for litemap.cloud.build.
 
 Room: walls x = -2 / +2, y = -1.5 / +1.5, floor z = 0, and a box x in [0.6, 1.0],
 y in [-0.2, 0.2], z in [0, 0.3]. The robot drives a loop; depth and lidar are rendered
@@ -12,7 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from multi_sg.data import Mount, pose2d_T, transform
+from litemap.data import Mount, pose2d_T, transform
 
 root = Path(sys.argv[1])
 blur = len(sys.argv) > 2 and sys.argv[2] == "blur"
@@ -103,7 +103,7 @@ def read_ply(p):
 
 for edge in (["--edge", "1.5"], ["--edge", "1e9"]):
     out = root / f"cloud_edge{edge[1]}"
-    r = subprocess.run([sys.executable, "-m", "multi_sg.cloud.build", "--run", str(run_dir),
+    r = subprocess.run([sys.executable, "-m", "litemap.cloud.build", "--run", str(run_dir),
                         "--depth", str(root / "out"), "--out", str(out), *edge],
                        capture_output=True, text=True)
     print(r.stdout[-800:], r.stderr[-2000:])
